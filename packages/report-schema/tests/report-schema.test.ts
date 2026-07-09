@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { calculateDecision, reportSchema, type TtalkakReport } from "../src/index.js";
+
+describe("reportSchema", () => {
+  it("accepts a minimal valid report", () => {
+    const report: TtalkakReport = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-09T00:00:00.000Z",
+      project: {
+        name: "demo",
+        root: "/redacted/demo",
+        detectedStacks: ["nextjs"]
+      },
+      commandResults: [],
+      findings: [],
+      decision: "pass"
+    };
+
+    expect(reportSchema.parse(report)).toEqual(report);
+  });
+
+  it("rejects unknown severity values", () => {
+    const result = reportSchema.safeParse({
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-09T00:00:00.000Z",
+      project: { name: "demo", root: "/redacted/demo", detectedStacks: [] },
+      commandResults: [],
+      findings: [
+        {
+          ruleId: "common.secret.inline",
+          severity: "urgent",
+          confidence: "high",
+          category: "secret",
+          titleKo: "민감정보가 코드에 있습니다",
+          summaryKo: "API 키로 보이는 문자열이 발견되었습니다.",
+          whyItMattersKo: "키가 노출되면 외부인이 서비스를 사용할 수 있습니다.",
+          possibleIncidentKo: "요금 폭탄이나 데이터 접근 사고가 날 수 있습니다.",
+          files: [],
+          evidence: "[REDACTED]",
+          fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+        }
+      ],
+      decision: "block"
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts security baseline categories and standard mappings", () => {
+    const report: TtalkakReport = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-09T00:00:00.000Z",
+      project: {
+        name: "demo",
+        root: "/redacted/demo",
+        detectedStacks: ["nextjs"]
+      },
+      commandResults: [],
+      findings: [
+        {
+          ruleId: "security.injection.raw-sql",
+          severity: "high",
+          confidence: "medium",
+          category: "security",
+          titleKo: "사용자 입력이 raw SQL에 들어갈 수 있습니다",
+          summaryKo: "raw SQL 문자열 조합이 발견되었습니다.",
+          whyItMattersKo: "SQL injection으로 데이터가 노출될 수 있습니다.",
+          possibleIncidentKo: "주문이나 사용자 데이터가 조회/변경될 수 있습니다.",
+          files: [{ path: "src/api.ts", line: 4 }],
+          evidence: "$queryRawUnsafe",
+          standards: {
+            owaspTop10: ["A05:2025 Injection"],
+            cwe: ["CWE-89"]
+          },
+          fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+        },
+        {
+          ruleId: "supply-chain.dependency-vulnerability",
+          severity: "blocker",
+          confidence: "high",
+          category: "supply-chain",
+          titleKo: "알려진 critical 의존성 취약점이 있습니다",
+          summaryKo: "lockfile audit에서 critical 취약점이 발견되었습니다.",
+          whyItMattersKo: "이미 공개된 취약점은 자동화 공격 대상이 되기 쉽습니다.",
+          possibleIncidentKo: "배포 후 취약 패키지를 통해 서버 권한이나 데이터가 노출될 수 있습니다.",
+          files: [{ path: "package.json" }],
+          evidence: "demo-lib critical",
+          standards: {
+            owaspTop10: ["A03:2025 Software Supply Chain Failures"]
+          },
+          fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+        }
+      ],
+      decision: "block"
+    };
+
+    expect(reportSchema.parse(report)).toEqual(report);
+  });
+});
+
+describe("calculateDecision", () => {
+  it("blocks deploy when a blocker finding exists", () => {
+    expect(
+      calculateDecision(
+        [
+          {
+            ruleId: "common.secret.inline",
+            severity: "blocker",
+            confidence: "high",
+            category: "secret",
+            titleKo: "민감정보가 코드에 있습니다",
+            summaryKo: "API 키로 보이는 문자열이 발견되었습니다.",
+            whyItMattersKo: "키가 노출되면 외부인이 서비스를 사용할 수 있습니다.",
+            possibleIncidentKo: "요금 폭탄이나 데이터 접근 사고가 날 수 있습니다.",
+            files: [],
+            evidence: "[REDACTED]",
+            fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+          }
+        ],
+        []
+      )
+    ).toBe("block");
+  });
+
+  it("requires fixes when a command fails", () => {
+    expect(
+      calculateDecision(
+        [],
+        [
+          {
+            name: "build",
+            command: "pnpm build",
+            status: "failed",
+            durationMs: 1200,
+            summary: "Build failed",
+            outputPreview: "Type error"
+          }
+        ]
+      )
+    ).toBe("fix");
+  });
+});

@@ -1,0 +1,113 @@
+import { z } from "zod";
+
+export const severitySchema = z.enum(["blocker", "high", "medium", "low", "info"]);
+export const confidenceSchema = z.enum(["high", "medium", "low"]);
+export const categorySchema = z.enum([
+  "secret",
+  "auth",
+  "cors",
+  "framework",
+  "database",
+  "payment",
+  "ops",
+  "command",
+  "security",
+  "supply-chain"
+]);
+export const decisionSchema = z.enum(["block", "fix", "review", "pass"]);
+
+export const stackSchema = z.enum([
+  "nextjs",
+  "vite",
+  "react",
+  "fastapi",
+  "django",
+  "prisma",
+  "drizzle",
+  "unknown"
+]);
+
+export const fixPromptSchema = z.object({
+  cursor: z.string().min(1),
+  claude: z.string().min(1),
+  codex: z.string().min(1)
+});
+
+export const standardsSchema = z.object({
+  owaspTop10: z.array(z.string().min(1)).optional(),
+  owaspApiTop10: z.array(z.string().min(1)).optional(),
+  cwe: z.array(z.string().min(1)).optional(),
+  asvs: z.array(z.string().min(1)).optional()
+});
+
+export const findingSchema = z.object({
+  ruleId: z.string().min(1),
+  severity: severitySchema,
+  confidence: confidenceSchema,
+  category: categorySchema,
+  titleKo: z.string().min(1),
+  summaryKo: z.string().min(1),
+  whyItMattersKo: z.string().min(1),
+  possibleIncidentKo: z.string().min(1),
+  files: z.array(
+    z.object({
+      path: z.string().min(1),
+      line: z.number().int().positive().optional()
+    })
+  ),
+  evidence: z.string(),
+  standards: standardsSchema.optional(),
+  fixPrompt: fixPromptSchema
+});
+
+export const commandResultSchema = z.object({
+  name: z.enum(["build", "typecheck", "lint", "test"]),
+  command: z.string().min(1),
+  status: z.enum(["passed", "failed", "skipped", "timed_out"]),
+  durationMs: z.number().int().nonnegative(),
+  summary: z.string(),
+  outputPreview: z.string()
+});
+
+export const reportSchema = z.object({
+  schemaVersion: z.literal("1.0.0"),
+  generatedAt: z.string().datetime(),
+  project: z.object({
+    name: z.string().min(1),
+    root: z.string().min(1),
+    detectedStacks: z.array(stackSchema)
+  }),
+  commandResults: z.array(commandResultSchema),
+  findings: z.array(findingSchema),
+  decision: decisionSchema
+});
+
+export type Severity = z.infer<typeof severitySchema>;
+export type Confidence = z.infer<typeof confidenceSchema>;
+export type Category = z.infer<typeof categorySchema>;
+export type DeploymentDecision = z.infer<typeof decisionSchema>;
+export type Finding = z.infer<typeof findingSchema>;
+export type CommandResult = z.infer<typeof commandResultSchema>;
+export type TtalkakReport = z.infer<typeof reportSchema>;
+
+export function calculateDecision(
+  findings: Finding[],
+  commandResults: CommandResult[]
+): DeploymentDecision {
+  if (findings.some((finding) => finding.severity === "blocker")) {
+    return "block";
+  }
+
+  if (
+    findings.some((finding) => finding.severity === "high") ||
+    commandResults.some((result) => result.status === "failed" || result.status === "timed_out")
+  ) {
+    return "fix";
+  }
+
+  if (findings.some((finding) => finding.severity === "medium" || finding.severity === "low")) {
+    return "review";
+  }
+
+  return "pass";
+}

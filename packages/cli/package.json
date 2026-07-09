@@ -1,0 +1,32 @@
+{
+  "name": "ttalkak",
+  "version": "0.0.0",
+  "type": "module",
+  "bin": {
+    "ttalkak": "dist/index.cjs"
+  },
+  "main": "dist/index.cjs",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/index.cjs",
+    "dist/index.d.ts",
+    "dist/index.d.ts.map"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly && esbuild src/index.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist/index.cjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "prepack": "pnpm build",
+    "test": "vitest --run"
+  },
+  "devDependencies": {
+    "@ttalkak/report-schema": "workspace:*",
+    "@ttalkak/scanner": "workspace:*",
+    "esbuild": "^0.21.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

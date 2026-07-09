@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-07-09T00:00:00.000Z",
+  "project": {
+    "name": "risky-vibe-app",
+    "root": "/redacted/risky-vibe-app",
+    "detectedStacks": ["nextjs", "react", "prisma"]
+  },
+  "commandResults": [
+    {
+      "name": "build",
+      "command": "pnpm build",
+      "status": "skipped",
+      "durationMs": 0,
+      "summary": "Run with --run-commands to include build output.",
+      "outputPreview": ""
+    }
+  ],
+  "findings": [
+    {
+      "ruleId": "payment.webhook.no-signature",
+      "severity": "blocker",
+      "confidence": "medium",
+      "category": "payment",
+      "titleKo": "결제 webhook 검증이 보이지 않습니다",
+      "summaryKo": "결제 webhook route에서 signature 검증 코드가 발견되지 않았습니다.",
+      "whyItMattersKo": "Webhook은 결제 완료, 환불, 구독 변경 같은 중요한 상태를 바꾸기 때문에 발신자 검증이 필요합니다.",
+      "possibleIncidentKo": "외부인이 가짜 결제 완료 요청을 보내 유료 기능을 열거나 주문 상태를 조작할 수 있습니다.",
+      "files": [
+        {
+          "path": "src/app/api/payment/webhook/route.ts",
+          "line": 12
+        }
+      ],
+      "evidence": "export async function POST(request: Request) { const body = await request.json(); ... }",
+      "fixPrompt": {
+        "cursor": "결제 webhook route에서 Stripe/Toss가 제공하는 signature 검증을 추가해줘. raw body를 사용해야 하는지 확인하고, 검증 실패 시 400을 반환하게 만들어줘. 결제 상태 변경은 signature 검증 이후에만 실행되도록 정리해줘.",
+        "claude": "결제 webhook route에서 Stripe/Toss가 제공하는 signature 검증을 추가해줘. raw body를 사용해야 하는지 확인하고, 검증 실패 시 400을 반환하게 만들어줘. 결제 상태 변경은 signature 검증 이후에만 실행되도록 정리해줘.",
+        "codex": "결제 webhook route에서 Stripe/Toss가 제공하는 signature 검증을 추가해줘. raw body를 사용해야 하는지 확인하고, 검증 실패 시 400을 반환하게 만들어줘. 결제 상태 변경은 signature 검증 이후에만 실행되도록 정리해줘."
+      }
+    },
+    {
+      "ruleId": "common.env.committed",
+      "severity": "high",
+      "confidence": "high",
+      "category": "secret",
+      "titleKo": ".env 파일이 커밋될 수 있는 상태입니다",
+      "summaryKo": ".env 계열 파일이 `.gitignore`에 충분히 막혀 있지 않습니다.",
+      "whyItMattersKo": ".env 파일에는 데이터베이스 주소, 인증 토큰, 결제 키가 들어가는 경우가 많습니다.",
+      "possibleIncidentKo": "실수로 저장소에 올리면 서비스를 비공개로 운영하더라도 민감정보가 퍼질 수 있습니다.",
+      "files": [
+        {
+          "path": ".gitignore",
+          "line": 1
+        }
+      ],
+      "evidence": ".env ignore rule not found",
+      "fixPrompt": {
+        "cursor": ".gitignore에 .env, .env.*, !.env.example 규칙을 안전하게 정리하고 실제 secret 값이 있는 파일은 커밋 대상에서 제거해줘.",
+        "claude": ".gitignore에 .env, .env.*, !.env.example 규칙을 안전하게 정리하고 실제 secret 값이 있는 파일은 커밋 대상에서 제거해줘.",
+        "codex": ".gitignore에 .env, .env.*, !.env.example 규칙을 안전하게 정리하고 실제 secret 값이 있는 파일은 커밋 대상에서 제거해줘."
+      }
+    },
+    {
+      "ruleId": "security.headers.missing-baseline",
+      "severity": "medium",
+      "confidence": "low",
+      "category": "security",
+      "titleKo": "배포용 보안 헤더 baseline이 보이지 않습니다",
+      "summaryKo": "CSP, HSTS, clickjacking 방어 등 기본 보안 헤더 설정을 찾지 못했습니다.",
+      "whyItMattersKo": "보안 헤더는 XSS 피해 범위, 클릭재킹, MIME sniffing, referrer 노출 같은 브라우저 기반 공격을 줄입니다.",
+      "possibleIncidentKo": "작은 XSS나 외부 리소스 삽입 문제가 계정 탈취나 피싱 화면 노출로 커질 수 있습니다.",
+      "files": [
+        {
+          "path": "next.config.ts"
+        }
+      ],
+      "evidence": "security headers baseline not detected",
+      "standards": {
+        "owaspTop10": ["A02:2025 Security Misconfiguration"],
+        "asvs": ["ASVS 5.0 HTTP Security Headers"]
+      },
+      "fixPrompt": {
+        "cursor": "이 프로젝트에 배포용 보안 헤더 baseline을 추가해줘. 최소한 Content-Security-Policy, Strict-Transport-Security, X-Frame-Options 또는 frame-ancestors, Referrer-Policy, X-Content-Type-Options, Permissions-Policy를 프레임워크 방식에 맞게 설정해줘.",
+        "claude": "이 프로젝트에 배포용 보안 헤더 baseline을 추가해줘. 최소한 Content-Security-Policy, Strict-Transport-Security, X-Frame-Options 또는 frame-ancestors, Referrer-Policy, X-Content-Type-Options, Permissions-Policy를 프레임워크 방식에 맞게 설정해줘.",
+        "codex": "이 프로젝트에 배포용 보안 헤더 baseline을 추가해줘. 최소한 Content-Security-Policy, Strict-Transport-Security, X-Frame-Options 또는 frame-ancestors, Referrer-Policy, X-Content-Type-Options, Permissions-Policy를 프레임워크 방식에 맞게 설정해줘."
+      }
+    }
+  ],
+  "decision": "block"
+}

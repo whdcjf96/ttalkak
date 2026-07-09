@@ -1,0 +1,23 @@
+{
+  "name": "@ttalkak/scanner",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@ttalkak/report-schema": "workspace:*",
+    "@ttalkak/rule-catalog": "workspace:*",
+    "fast-glob": "^3.3.2",
+    "ignore": "^6.0.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
