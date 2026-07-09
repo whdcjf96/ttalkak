@@ -70,4 +70,15 @@ describe("createProjectContext", () => {
       "fixtures/django-risky-app/project/settings.py"
     );
   });
+
+  it("includes deployment policy documents needed by ops checks", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-policy-"));
+    await mkdir(join(root, "docs"), { recursive: true });
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "policy-demo" }));
+    await writeFile(join(root, "docs", "privacy.md"), "# Privacy");
+
+    const context = await createProjectContext(root);
+
+    expect(context.files.map((file) => file.path)).toContain("docs/privacy.md");
+  });
 });

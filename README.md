@@ -26,6 +26,8 @@
   ·
   <a href="#security-model">Security Model</a>
   ·
+  <a href="docs/privacy.md">Privacy</a>
+  ·
   <a href="#roadmap">Roadmap</a>
 </p>
 
@@ -168,6 +170,8 @@ local project
 - evidence 문자열은 스캐너에서 민감값을 마스킹한 뒤 표시합니다.
 - `--with-vuln-audit`는 lockfile 기반 의존성 정보를 registry/audit API에 보낼 수 있으므로 기본값은 꺼져 있습니다.
 - private repo는 사용자의 로컬 환경 또는 권한이 있는 AI 코딩 도구 워크스페이스에서만 스캔하는 흐름을 권장합니다.
+
+자세한 데이터 처리 원칙은 [docs/privacy.md](docs/privacy.md)에 정리되어 있습니다.
 
 ## What 딸깍 Is Not
 

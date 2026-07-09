@@ -275,4 +275,17 @@ describe("runOpsRules", () => {
     const findings = runOpsRules(context([{ path: "package.json", text: "{}" }]));
     expect(findings.map((finding) => finding.ruleId)).toContain("ops.privacy-policy.missing");
   });
+
+  it("does not flag privacy policy when a privacy document exists", () => {
+    const findings = runOpsRules(
+      context([
+        { path: "package.json", text: "{}" },
+        { path: "docs/privacy.md", text: "# Privacy" }
+      ])
+    );
+
+    expect(findings.map((finding) => finding.ruleId)).not.toContain(
+      "ops.privacy-policy.missing"
+    );
+  });
 });

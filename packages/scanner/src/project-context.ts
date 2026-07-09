@@ -28,6 +28,7 @@ const includeGlobs = [
   "**/main.py",
   "**/.gitignore",
   "**/.github/workflows/*.{yml,yaml}",
+  "**/{privacy,privacy-policy,terms,terms-of-service,개인정보}.{md,mdx,txt}",
   "**/.env",
   "**/.env.*"
 ];
