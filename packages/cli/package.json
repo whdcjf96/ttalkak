@@ -1,6 +1,7 @@
 {
   "name": "ttalkak",
   "version": "0.0.0",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "ttalkak": "dist/index.cjs"

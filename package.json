@@ -2,6 +2,7 @@
   "name": "ttalkak-monorepo",
   "private": true,
   "version": "0.0.0",
+  "license": "MIT",
   "description": "딸깍: local-first pre-release QA for vibe-coded apps.",
   "packageManager": "pnpm@10.0.0",
   "scripts": {

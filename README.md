@@ -16,6 +16,7 @@
   <img alt="status" src="https://img.shields.io/badge/status-MVP-orange" />
   <img alt="local first" src="https://img.shields.io/badge/local--first-no_code_upload-0f766e" />
   <img alt="npm" src="https://img.shields.io/badge/CLI-npx%20ttalkak-111827" />
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-blue" />
 </p>
 
 <p align="center">
