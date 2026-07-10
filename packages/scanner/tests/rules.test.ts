@@ -55,6 +55,34 @@ describe("runJavaScriptRules", () => {
     );
   });
 
+  it("groups repeated public env names into one issue with all affected files", () => {
+    const findings = runJavaScriptRules(
+      context([
+        { path: ".env.production.example", text: "NEXT_PUBLIC_EVENT_TOKEN=example" },
+        {
+          path: "src/tracker.ts",
+          text: "const token = process.env.NEXT_PUBLIC_EVENT_TOKEN;"
+        }
+      ])
+    ).filter((finding) => finding.ruleId === "javascript.public-env.secret-name");
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.files).toEqual([
+      { path: ".env.production.example" },
+      { path: "src/tracker.ts" }
+    ]);
+  });
+
+  it("detects Astro PUBLIC env names that look secret", () => {
+    const findings = runJavaScriptRules(
+      context([{ path: "src/env.d.ts", text: "PUBLIC_API_KEY: string" }])
+    );
+
+    expect(findings.map((finding) => finding.ruleId)).toContain(
+      "javascript.public-env.secret-name"
+    );
+  });
+
   it("flags unguarded admin route handlers", () => {
     const findings = runJavaScriptRules(
       context([
@@ -173,7 +201,7 @@ describe("runSecurityRules", () => {
         },
         {
           path: "server/tasks.ts",
-          text: "exec(`convert ${req.query.file}`);"
+          text: "import { exec } from 'node:child_process'; exec(`convert ${req.query.file}`);"
         }
       ])
     );

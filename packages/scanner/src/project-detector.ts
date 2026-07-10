@@ -25,6 +25,9 @@ export function detectStacks(
   if (deps.react || deps["react-dom"]) {
     stacks.add("react");
   }
+  if (deps.astro || filePaths.some((path) => path.endsWith(".astro"))) {
+    stacks.add("astro");
+  }
   if (deps.prisma || filePaths.some((path) => path.endsWith("schema.prisma"))) {
     stacks.add("prisma");
   }

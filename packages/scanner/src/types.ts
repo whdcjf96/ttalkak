@@ -4,6 +4,7 @@ export type DetectedStack =
   | "nextjs"
   | "vite"
   | "react"
+  | "astro"
   | "fastapi"
   | "django"
   | "prisma"

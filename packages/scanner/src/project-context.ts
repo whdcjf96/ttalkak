@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import { basename, join } from "node:path";
 import fg from "fast-glob";
 import { detectStacks } from "./project-detector.js";
@@ -29,6 +30,7 @@ const includeGlobs = [
   "**/backend/**/*.{ts,tsx,js,jsx,py}",
   "**/server/**/*.{ts,tsx,js,jsx,py}",
   "**/pages/**/*.{ts,tsx,js,jsx}",
+  "**/*.astro",
   "**/prisma/**/*",
   "**/schema.prisma",
   "**/drizzle/**/*",
@@ -56,6 +58,14 @@ const ignoreGlobs = [
   "**/__pycache__/**",
   "**/coverage/**",
   "**/.ttalkak/**",
+  "**/.vercel/**",
+  "**/.turbo/**",
+  "**/.claude/worktrees/**",
+  "**/.codex/worktrees/**",
+  "**/out/**",
+  "**/legacy/*-reference/**",
+  "**/archive/**",
+  "**/_archive/**",
   "**/fixture/**",
   "**/fixtures/**",
   "**/__fixtures__/**",
@@ -64,7 +74,8 @@ const ignoreGlobs = [
   "**/__tests__/**",
   "**/e2e/**",
   "**/example/**",
-  "**/examples/**"
+  "**/examples/**",
+  "**/*.{spec,test}.{ts,tsx,js,jsx,py}"
 ];
 
 type PackageJson = NonNullable<ProjectContext["packageJson"]>;
@@ -134,6 +145,36 @@ function parsePackageJson(text: string): PackageJson | undefined {
   }
 }
 
+async function pathsIgnoredByGit(root: string, paths: string[]): Promise<Set<string>> {
+  if (paths.length === 0) {
+    return new Set();
+  }
+
+  return new Promise((resolve) => {
+    const child = spawn("git", ["check-ignore", "-z", "--stdin"], {
+      cwd: root,
+      stdio: ["pipe", "pipe", "ignore"]
+    });
+    let output = "";
+
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
+    });
+    child.once("error", () => resolve(new Set()));
+    child.once("close", (code) => {
+      if (code !== 0 && code !== 1) {
+        resolve(new Set());
+        return;
+      }
+
+      resolve(new Set(output.split("\0").filter(Boolean)));
+    });
+    child.stdin.on("error", () => undefined);
+    child.stdin.end(`${paths.join("\0")}\0`);
+  });
+}
+
 function mergePackageJsons(rootPackageJson: PackageJson | undefined, files: ProjectFile[]): PackageJson | undefined {
   const packages = files
     .filter((file) => file.path.endsWith("package.json"))
@@ -165,13 +206,15 @@ function mergePackageJsons(rootPackageJson: PackageJson | undefined, files: Proj
 }
 
 export async function createProjectContext(root: string): Promise<ProjectContext> {
-  const paths = (await fg(includeGlobs, {
+  const discoveredPaths = await fg(includeGlobs, {
     cwd: root,
     dot: true,
     onlyFiles: true,
     followSymbolicLinks: false,
     ignore: ignoreGlobs
-  })).sort();
+  });
+  const ignoredPaths = await pathsIgnoredByGit(root, discoveredPaths);
+  const paths = discoveredPaths.filter((path) => !ignoredPaths.has(path)).sort();
 
   const files: ProjectFile[] = [];
   const skippedFiles: SkippedFile[] = [];

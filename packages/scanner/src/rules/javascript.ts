@@ -21,7 +21,7 @@ function finding(ruleId: string, file: ProjectFile, evidence: string): Finding {
 }
 
 const publicEnvSecretName =
-  /\b(?:NEXT_PUBLIC|VITE)_[A-Z0-9_]*(?:SECRET|TOKEN|PRIVATE|PASSWORD|SERVICE_ROLE|API_KEY)[A-Z0-9_]*\b/;
+  /\b(?:NEXT_PUBLIC|VITE|PUBLIC)_[A-Z0-9_]*(?:SECRET|TOKEN|PRIVATE|PASSWORD|SERVICE_ROLE|API_KEY)[A-Z0-9_]*\b/g;
 const authGuardPattern =
   /\b(?:auth|session|getServerSession|currentUser|requireAuth|isAdmin|authorize)\s*\(/i;
 
@@ -80,11 +80,21 @@ function withoutCommentsAndStrings(text: string): string {
 
 export function runJavaScriptRules(context: ProjectContext): Finding[] {
   const findings: Finding[] = [];
+  const publicEnvFindings = new Map<string, Finding>();
 
   for (const file of context.files) {
-    const publicEnvMatch = file.text.match(publicEnvSecretName);
-    if (publicEnvMatch?.[0]) {
-      findings.push(finding("javascript.public-env.secret-name", file, publicEnvMatch[0]));
+    for (const publicEnvMatch of file.text.matchAll(publicEnvSecretName)) {
+      const name = publicEnvMatch[0];
+      const existing = publicEnvFindings.get(name);
+      if (existing) {
+        if (!existing.files.some((reference) => reference.path === file.path)) {
+          existing.files.push({ path: file.path });
+        }
+      } else {
+        const publicEnvFinding = finding("javascript.public-env.secret-name", file, name);
+        publicEnvFindings.set(name, publicEnvFinding);
+        findings.push(publicEnvFinding);
+      }
     }
 
     const isAdminRoute =

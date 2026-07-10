@@ -1,6 +1,8 @@
 import { mkdir, mkdtemp, symlink, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 
 const readFailure = vi.hoisted(() => ({ path: "" }));
@@ -37,6 +39,7 @@ import { detectProjectCommands } from "../src/command-runner.js";
 import * as projectContext from "../src/project-context.js";
 
 const { createProjectContext } = projectContext;
+const execFileAsync = promisify(execFile);
 
 describe("createProjectContext", () => {
   it("detects Next.js and Prisma from package and schema files", async () => {
@@ -58,6 +61,69 @@ describe("createProjectContext", () => {
 
     expect(context.projectName).toBe("demo-next");
     expect(context.detectedStacks).toEqual(expect.arrayContaining(["nextjs", "react", "prisma"]));
+  });
+
+  it("detects Astro projects and includes Astro privacy pages", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-astro-"));
+    await mkdir(join(root, "src", "pages"), { recursive: true });
+    await writeFile(
+      join(root, "package.json"),
+      JSON.stringify({ name: "astro-blog", dependencies: { astro: "5.0.0" } })
+    );
+    await writeFile(join(root, "src", "pages", "privacy.astro"), "<h1>Privacy</h1>");
+
+    const context = await createProjectContext(root);
+
+    expect(context.detectedStacks).toContain("astro");
+    expect(context.files.map((file) => file.path)).toContain("src/pages/privacy.astro");
+  });
+
+  it("excludes gitignored files, generated output, worktrees, and co-located tests", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-ignore-"));
+    await execFileAsync("git", ["init"], { cwd: root });
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, ".vercel", "output", "src"), { recursive: true });
+    await mkdir(join(root, ".claude", "worktrees", "copy", "src"), { recursive: true });
+    await mkdir(join(root, "legacy", "next-reference", "src"), { recursive: true });
+    await mkdir(join(root, "src", "_archive"), { recursive: true });
+    await writeFile(join(root, ".gitignore"), ".env\n");
+    await writeFile(join(root, ".env"), "API_KEY=ignored-local-value");
+    await writeFile(join(root, "src", "live.ts"), "export const live = true;");
+    await writeFile(join(root, "src", "live.test.ts"), "export const test = true;");
+    await writeFile(join(root, ".vercel", "output", "src", "generated.ts"), "export {};");
+    await writeFile(
+      join(root, ".claude", "worktrees", "copy", "src", "duplicate.ts"),
+      "export {};"
+    );
+    await writeFile(join(root, "legacy", "next-reference", "src", "old.ts"), "export {};");
+    await writeFile(join(root, "src", "_archive", "old.ts"), "export {};");
+
+    const context = await createProjectContext(root);
+    const paths = context.files.map((file) => file.path);
+
+    expect(paths).toContain("src/live.ts");
+    expect(paths).not.toEqual(
+      expect.arrayContaining([
+        ".env",
+        "src/live.test.ts",
+        ".vercel/output/src/generated.ts",
+        ".claude/worktrees/copy/src/duplicate.ts",
+        "legacy/next-reference/src/old.ts",
+        "src/_archive/old.ts"
+      ])
+    );
+  });
+
+  it("keeps tracked files even when a gitignore pattern also matches them", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-tracked-env-"));
+    await execFileAsync("git", ["init"], { cwd: root });
+    await writeFile(join(root, ".gitignore"), ".env\n");
+    await writeFile(join(root, ".env"), "API_KEY=tracked-secret-value");
+    await execFileAsync("git", ["add", "-f", ".env"], { cwd: root });
+
+    const context = await createProjectContext(root);
+
+    expect(context.files.map((file) => file.path)).toContain(".env");
   });
 
   it("does not classify every Python project as FastAPI", async () => {

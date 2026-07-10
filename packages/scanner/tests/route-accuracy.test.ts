@@ -167,6 +167,40 @@ describe("route accuracy", () => {
     expect(ruleIds(findings)).not.toContain("security.cookie.insecure-session");
   });
 
+  it("accepts httpOnly cookie options imported from another project file", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/auth/auth.controller.ts",
+          text: "import { accessCookieOptions } from './auth.constants'; res.cookie('access_token', token, accessCookieOptions);"
+        },
+        {
+          path: "src/auth/auth.constants.ts",
+          text: "export const accessCookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' };"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.cookie.insecure-session");
+  });
+
+  it("does not trust a same-named cookie option object from an unrelated file", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/auth/auth.controller.ts",
+          text: "res.cookie('session', token, cookieOptions);"
+        },
+        {
+          path: "src/unrelated/constants.ts",
+          text: "export const cookieOptions = { httpOnly: true };"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.cookie.insecure-session");
+  });
+
   it("keeps insecure session cookie findings", () => {
     const findings = runSecurityRules(
       context([
@@ -204,6 +238,205 @@ describe("route accuracy", () => {
     );
 
     expect(ruleIds(findings)).toContain("security.rate-limit.missing-sensitive-route");
+  });
+
+  it("does not classify client pages that call sensitive APIs as route handlers", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/app/auth/reset-password/page.tsx",
+          text: "'use client'; await fetch('/api/auth/reset-password', { method: 'POST' });"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.rate-limit.missing-sensitive-route");
+  });
+
+  it("only uses declared route paths, not sensitive words elsewhere in a server file", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "backend/apps/operations/api.py",
+          text: '@router.post("/contacts")\ndef create_contact(request):\n    payment_method = request.payment_method\n    return payment_method'
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.rate-limit.missing-sensitive-route");
+  });
+
+  it("keeps rate-limit review for sensitive declared route paths", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "backend/apps/operations/api.py",
+          text: '@router.post("/payment/retry")\ndef retry_payment(request):\n    return retry(request)'
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.rate-limit.missing-sensitive-route");
+  });
+
+  it("recognizes Express POST handlers on sensitive routes", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/api/login.ts",
+          text: "router.post('/login', async (req, res) => res.json({ ok: true }));"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.rate-limit.missing-sensitive-route");
+  });
+
+  it("does not confuse translation raw access or database exec methods with injection sinks", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/components/Hero.tsx",
+          text: "return <h1>{renderInlineMarkup(t.raw('title'))}</h1>;"
+        },
+        {
+          path: "src/lib/sqlite-parser.ts",
+          text: "import { execSync } from 'node:child_process'; const rows = db.exec('SELECT name FROM sqlite_master');"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.injection.raw-sql");
+    expect(ruleIds(findings)).not.toContain("security.injection.command-exec");
+  });
+
+  it("does not flag fixed build and system commands without external input", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "next.config.mjs",
+          text: "import { execSync } from 'node:child_process'; execSync('git rev-parse --short HEAD');"
+        },
+        {
+          path: "src/admin/system.controller.ts",
+          text: "import { execSync } from 'child_process'; execSync('df -k /', { encoding: 'utf8' });"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.injection.command-exec");
+  });
+
+  it("detects dynamic command execution through a child_process namespace", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/task.ts",
+          text: "import * as childProcess from 'node:child_process'; childProcess.exec(req.query.command);"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.injection.command-exec");
+  });
+
+  it("accepts integer-validated values passed to Drizzle sql.raw", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/cleanup.service.ts",
+          text: "const days = Number(process.env.RETENTION_DAYS) || 365; if (!Number.isInteger(days) || days < 1) return; await db.execute(sql`DELETE FROM logs WHERE created_at < NOW() - (${sql.raw(String(days))} || ' days')::interval`);"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.injection.raw-sql");
+  });
+
+  it("keeps direct values passed to Drizzle sql.raw visible", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/search.service.ts",
+          text: "await db.execute(sql`SELECT * FROM users ORDER BY ${sql.raw(req.query.orderBy)}`);"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.injection.raw-sql");
+  });
+
+  it("checks auth cookies set through the async Next.js cookie store", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/app/api/session/route.ts",
+          text: "(await cookies()).set('session', token);"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.cookie.insecure-session");
+  });
+
+  it("accepts controlled translation HTML and the standard GTM bootstrap", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/components/Heading.tsx",
+          text: '<Heading dangerouslySetInnerHTML={{ __html: t.raw("title") }} />'
+        },
+        {
+          path: "src/components/GoogleTagManager.tsx",
+          text: "const GTM_ID = 'GTM-ABC'; <Script dangerouslySetInnerHTML={{ __html: `(function(){document.createElement('script').src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}'})()` }} />"
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).not.toContain("security.xss.dangerous-html");
+  });
+
+  it("still finds unrelated unsafe HTML in a Google Tag Manager component", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/components/GoogleTagManager.tsx",
+          text: [
+            "<Script dangerouslySetInnerHTML={{ __html: `https://www.googletagmanager.com/gtm.js` }} />",
+            "x".repeat(1_200),
+            "<div dangerouslySetInnerHTML={{ __html: user.html }} />"
+          ].join("\n")
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.xss.dangerous-html");
+  });
+
+  it("does not let a nearby controlled translation hide a separate unsafe HTML sink", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/components/Article.tsx",
+          text: '<h1 dangerouslySetInnerHTML={{ __html: t.raw("title") }} /><div dangerouslySetInnerHTML={{ __html: user.html }} />'
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.xss.dangerous-html");
+  });
+
+  it("does not let a following controlled translation hide an earlier unsafe HTML sink", () => {
+    const findings = runSecurityRules(
+      context([
+        {
+          path: "src/components/Article.tsx",
+          text: '<div dangerouslySetInnerHTML={{ __html: user.html }} /><h1 dangerouslySetInnerHTML={{ __html: t.raw("title") }} />'
+        }
+      ])
+    );
+
+    expect(ruleIds(findings)).toContain("security.xss.dangerous-html");
   });
 
   it("accepts a specific FastAPI CORS origin", () => {

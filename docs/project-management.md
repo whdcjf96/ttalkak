@@ -6,18 +6,42 @@
 
 - GitHub repository: `https://github.com/whdcjf96/ttalkak`
 - npm package: `ttalkak`
-- npm version: `0.2.0`
+- npm version: `0.2.1`
 - npm package URL: `https://www.npmjs.com/package/ttalkak`
 - Web dashboard: `https://whdcjf96.github.io/ttalkak/`, 가져온 report는 현재 탭 메모리에만 유지
 - README dashboard screenshot: `docs/assets/dashboard-preview.png`
 - CI: `.github/workflows/ci.yml` 구성 완료. pull request와 `main` push에서 Node 22/pnpm 10으로 frozen install 후 build, test, typecheck, lint를 실행하며, Pages deploy workflow와 분리된다.
-- CI 상태: `0.2.0` 배포 기준 PR과 `main` CI, Pages build/deploy 통과
-- 다음 npm 버전: 다음 릴리스 범위 확정 후 결정
+- CI 상태: `0.2.0` 배포 기준 PR과 `main` CI, Pages build/deploy 통과. `0.2.1` 로컬 verify 통과
+- 다음 npm 버전: 미정
 - 공개 실행 명령:
 
 ```bash
 npx ttalkak@latest scan .
 ```
+
+## 2026-07-10 npm 0.2.1 정확도 hotfix
+
+네 개의 실제 운영/사이드 프로젝트 dogfood 결과를 기준으로 정적 규칙의 blocker 오탐과 스캔 범위를 보정했다.
+
+핵심 변경:
+
+- `.gitignore`를 실제로 적용하고 `.vercel`, AI worktree, test, archive 및 `legacy/*-reference` 생성물을 기본 제외
+- Astro 감지와 `.astro` 페이지 스캔 지원
+- env 템플릿, 공개 URL env, production에서 거부되는 dev fallback, URL/정규식/수량 설정을 inline secret에서 제외
+- raw SQL, child process, cookie option import, 서버 POST route의 문맥을 확인하도록 보안 규칙 보정
+- 같은 public env 이름은 관련 파일을 한 finding으로 묶고 GitHub Action은 실제 occurrence line을 기록
+- `severity`와 `confidence`를 함께 사용해 high-confidence blocker만 `block` 처리
+
+동일 프로젝트 재스캔 결과:
+
+| 프로젝트 | 0.2.0 이전 | 0.2.1 | 최종 판단 |
+| --- | ---: | ---: | --- |
+| PartnerLogs | 44 | 15 | review |
+| Earth ERP | 49 | 14 | review |
+| Earth Home | 24 | 4 | review |
+| Trend Research | 1 | 0 | pass |
+
+남긴 항목은 public token 신뢰 구조, GitHub Action SHA 고정, 민감 POST rate limit, 실제 응답 보안 헤더, JSON-LD HTML 주입처럼 출시 전에 사람이 확인할 가치가 있는 review다.
 
 ## 2026-07-10 npm 0.2.0 및 웹 공개 배포 기록
 
@@ -80,10 +104,10 @@ npx ttalkak@latest scan .
 
 ## 다음 우선순위
 
-1. 실제 운영 프로젝트 1개 이상에 dogfood 실행 후 false positive와 누락 rule 기록
-2. 공개 Pages에서 실제 `report.json` import 상호작용 브라우저 회귀 검증 자동화
-3. public GitHub repo shallow scan 실험
-4. 다음 npm 릴리스 범위와 버전 결정
+1. 공개 Pages에서 실제 `report.json` import 상호작용 브라우저 회귀 검증 자동화
+2. public GitHub repo shallow scan 실험
+3. stack별 route/auth/data-flow fixture 확장
+4. finding suppress/ignore 설정 설계
 5. GitHub App 또는 PR comment는 V1 이후로 유지
 
 ## 릴리스 체크리스트
