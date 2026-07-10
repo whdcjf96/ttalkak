@@ -22,7 +22,7 @@ describe("runScanCommand", () => {
     expect(report.findings.length).toBeGreaterThan(0);
     expect(reportText).not.toContain("sk_live_1234567890abcdef");
     expect(report.metadata).toMatchObject({
-      toolVersion: "0.2.0",
+      toolVersion: "0.2.1",
       filesScanned: expect.any(Number),
       durationMs: expect.any(Number)
     });

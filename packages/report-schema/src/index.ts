@@ -20,6 +20,7 @@ export const stackSchema = z.enum([
   "nextjs",
   "vite",
   "react",
+  "astro",
   "fastapi",
   "django",
   "prisma",
@@ -128,12 +129,20 @@ export function calculateDecision(
   commandResults: CommandResult[],
   checks?: ScanCheck[]
 ): DeploymentDecision {
-  if (findings.some((finding) => finding.severity === "blocker")) {
+  if (
+    findings.some(
+      (finding) => finding.severity === "blocker" && finding.confidence === "high"
+    )
+  ) {
     return "block";
   }
 
   if (
-    findings.some((finding) => finding.severity === "high") ||
+    findings.some(
+      (finding) =>
+        finding.severity === "blocker" ||
+        (finding.severity === "high" && finding.confidence === "high")
+    ) ||
     commandResults.some((result) => result.status === "failed" || result.status === "timed_out")
   ) {
     return "fix";
@@ -143,7 +152,7 @@ export function calculateDecision(
     return "review";
   }
 
-  if (findings.some((finding) => finding.severity === "medium" || finding.severity === "low")) {
+  if (findings.length > 0) {
     return "review";
   }
 

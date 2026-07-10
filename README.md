@@ -247,7 +247,7 @@ Web dashboard
 V1 MVP is local-first.
 
 - CLI package name: `ttalkak`
-- npm package: [`ttalkak@0.2.0`](https://www.npmjs.com/package/ttalkak)
+- npm package: [`ttalkak@0.2.1`](https://www.npmjs.com/package/ttalkak)
 - Web dashboard: [GitHub Pages에서 실행](https://whdcjf96.github.io/ttalkak/), 가져온 리포트는 현재 탭 메모리에만 유지
 - CI: pull request와 `main` push에서 Node 22/pnpm 10 frozen install 후 build, test, typecheck, lint 실행
 - Server storage: 없음

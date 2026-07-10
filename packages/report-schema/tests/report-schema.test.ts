@@ -208,6 +208,52 @@ describe("calculateDecision", () => {
     ).toBe("block");
   });
 
+  it("does not block deployment on a medium-confidence blocker pattern", () => {
+    expect(
+      calculateDecision(
+        [
+          {
+            ruleId: "security.injection.command-exec",
+            severity: "blocker",
+            confidence: "medium",
+            category: "security",
+            titleKo: "명령 실행 가능성이 있습니다",
+            summaryKo: "명령 실행 패턴이 발견되었습니다.",
+            whyItMattersKo: "외부 입력이 연결되면 위험합니다.",
+            possibleIncidentKo: "서버 명령이 실행될 수 있습니다.",
+            files: [{ path: "src/task.ts" }],
+            evidence: "exec(",
+            fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+          }
+        ],
+        []
+      )
+    ).toBe("fix");
+  });
+
+  it("reviews medium-confidence high findings instead of requiring a fix", () => {
+    expect(
+      calculateDecision(
+        [
+          {
+            ruleId: "security.injection.raw-sql",
+            severity: "high",
+            confidence: "medium",
+            category: "security",
+            titleKo: "raw SQL 검토가 필요합니다",
+            summaryKo: "raw SQL 패턴이 발견되었습니다.",
+            whyItMattersKo: "외부 입력이 연결되면 위험합니다.",
+            possibleIncidentKo: "데이터가 노출될 수 있습니다.",
+            files: [{ path: "src/query.ts" }],
+            evidence: "sql.raw(",
+            fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+          }
+        ],
+        []
+      )
+    ).toBe("review");
+  });
+
   it("requires fixes when a command fails", () => {
     expect(
       calculateDecision(
