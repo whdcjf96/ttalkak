@@ -38,4 +38,34 @@ describe("buildReport", () => {
     expect(firstIds.every((id): id is string => id !== undefined)).toBe(true);
     expect(new Set(firstIds).size).toBe(findings.length);
   });
+
+  it("includes supplied scan metadata in a report", () => {
+    const report = buildReport(context, [], [], {
+      toolVersion: "0.1.0",
+      durationMs: 42,
+      filesScanned: 3,
+      checks: [
+        { name: "static-analysis", status: "passed", summary: "Static security rules completed." },
+        {
+          name: "vulnerability-audit",
+          status: "not_requested",
+          summary: "Dependency audit was not requested."
+        }
+      ]
+    });
+
+    expect(report.metadata).toEqual({
+      toolVersion: "0.1.0",
+      durationMs: 42,
+      filesScanned: 3,
+      checks: [
+        { name: "static-analysis", status: "passed", summary: "Static security rules completed." },
+        {
+          name: "vulnerability-audit",
+          status: "not_requested",
+          summary: "Dependency audit was not requested."
+        }
+      ]
+    });
+  });
 });

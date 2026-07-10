@@ -1,4 +1,4 @@
-import type { DeploymentDecision, Finding } from "@ttalkak/report-schema";
+import type { DeploymentDecision, Finding, ScanCheck } from "@ttalkak/report-schema";
 import { decisionLabel } from "../../lib/report-view-model";
 
 const decisionTone: Record<DeploymentDecision, string> = {
@@ -11,6 +11,10 @@ const decisionTone: Record<DeploymentDecision, string> = {
 function nextAction(decision: DeploymentDecision): string {
   if (decision === "pass") {
     return "배포 전 마지막으로 실제 환경변수와 결제/로그인 플로우를 수동 확인하세요.";
+  }
+
+  if (decision === "review") {
+    return "확인이 필요한 항목과 실행하지 못한 점검을 확인한 뒤 배포하세요.";
   }
 
   return "Blocker/High부터 수정하고 다시 스캔하세요.";
@@ -45,6 +49,14 @@ function formatGeneratedAt(value: string): string {
   }).format(date);
 }
 
+const checkStatusLabel: Record<ScanCheck["status"], string> = {
+  passed: "완료",
+  failed: "실행 실패",
+  timed_out: "시간 초과",
+  not_requested: "요청하지 않아 실행하지 않음",
+  not_supported: "지원되는 lockfile이 없어 실행하지 않음"
+};
+
 export function DecisionSummary({
   decision,
   findingCount,
@@ -52,6 +64,7 @@ export function DecisionSummary({
   detectedStacks,
   generatedAt,
   commandCount,
+  checks,
   topFindings
 }: {
   decision: DeploymentDecision;
@@ -60,9 +73,16 @@ export function DecisionSummary({
   detectedStacks: string[];
   generatedAt: string;
   commandCount: number;
+  checks?: ScanCheck[] | undefined;
   topFindings: Finding[];
 }) {
   const stacks = detectedStacks.length > 0 ? detectedStacks.join(" · ") : "unknown";
+  const failedChecks =
+    checks?.filter((check) => check.status === "failed" || check.status === "timed_out") ?? [];
+  const optionalChecks =
+    checks?.filter(
+      (check) => check.status === "not_requested" || check.status === "not_supported"
+    ) ?? [];
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-6">
@@ -107,6 +127,38 @@ export function DecisionSummary({
         </dl>
       </div>
 
+      {failedChecks.length > 0 ? (
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <h3 className="text-base font-bold tracking-normal text-slate-950">실행하지 못한 점검</h3>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {failedChecks.map((check) => (
+              <li key={check.name} className="border-l-4 border-amber-300 bg-amber-50 px-3 py-2">
+                <p className="font-semibold text-amber-950">
+                  {check.name}: {checkStatusLabel[check.status]}
+                </p>
+                <p className="mt-1 leading-6 text-amber-900">{check.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {optionalChecks.length > 0 ? (
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <h3 className="text-base font-bold tracking-normal text-slate-950">선택 점검 상태</h3>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {optionalChecks.map((check) => (
+              <li key={check.name} className="border-l-4 border-slate-300 bg-slate-50 px-3 py-2">
+                <p className="font-semibold text-slate-950">
+                  {check.name}: {checkStatusLabel[check.status]}
+                </p>
+                <p className="mt-1 leading-6 text-slate-700">{check.summary}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {topFindings.length > 0 ? (
         <div className="mt-6 border-t border-slate-200 pt-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -120,7 +172,7 @@ export function DecisionSummary({
           <ol className="mt-4 grid gap-3">
             {topFindings.slice(0, 3).map((finding, index) => (
               <li
-                key={`${finding.ruleId}-${finding.files[0]?.path ?? "project"}`}
+                key={finding.id ?? `legacy-top-finding-${index}`}
                 className="grid gap-1 border-l-4 border-slate-300 bg-slate-50 px-4 py-3"
               >
                 <p className="flex gap-2 text-sm font-bold text-slate-950">

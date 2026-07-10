@@ -4,6 +4,7 @@ import {
   reportSchema,
   type CommandResult,
   type Finding,
+  type ReportMetadata,
   type TtalkakReport
 } from "@ttalkak/report-schema";
 import type { ProjectContext } from "./types.js";
@@ -38,7 +39,8 @@ function assignFindingIds(findings: Finding[]): Finding[] {
 export function buildReport(
   context: ProjectContext,
   findings: Finding[],
-  commandResults: CommandResult[]
+  commandResults: CommandResult[],
+  metadata?: ReportMetadata
 ): TtalkakReport {
   const report: TtalkakReport = {
     schemaVersion: "1.0.0",
@@ -50,8 +52,12 @@ export function buildReport(
     },
     commandResults,
     findings: assignFindingIds(findings),
-    decision: calculateDecision(findings, commandResults)
+    decision: calculateDecision(findings, commandResults, metadata?.checks)
   };
+
+  if (metadata) {
+    report.metadata = metadata;
+  }
 
   return reportSchema.parse(report);
 }

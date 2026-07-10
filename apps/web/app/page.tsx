@@ -91,6 +91,7 @@ export default function Page() {
             detectedStacks={report.project.detectedStacks}
             generatedAt={report.generatedAt}
             commandCount={report.commandResults.length}
+            checks={report.metadata?.checks}
             topFindings={topFindings}
           />
           <div className="grid gap-6 lg:grid-cols-[360px_1fr]">

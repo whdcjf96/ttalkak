@@ -19,6 +19,36 @@ describe("reportSchema", () => {
     expect(reportSchema.parse(report)).toEqual(report);
   });
 
+  it("accepts optional scan metadata while legacy reports remain valid", () => {
+    const report = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-10T00:00:00.000Z",
+      project: { name: "demo", root: "/redacted/demo", detectedStacks: ["nextjs"] },
+      commandResults: [],
+      findings: [],
+      decision: "pass",
+      metadata: {
+        toolVersion: "0.1.0",
+        durationMs: 42,
+        filesScanned: 7,
+        checks: [
+          {
+            name: "static-analysis",
+            status: "passed",
+            summary: "Static security rules completed."
+          },
+          {
+            name: "vulnerability-audit",
+            status: "not_requested",
+            summary: "Dependency audit was not requested."
+          }
+        ]
+      }
+    } as const;
+
+    expect(reportSchema.parse(report)).toEqual(report);
+  });
+
   it("accepts legacy findings without an id", () => {
     const report = {
       schemaVersion: "1.0.0",
@@ -167,6 +197,70 @@ describe("calculateDecision", () => {
             outputPreview: "Type error"
           }
         ]
+      )
+    ).toBe("fix");
+  });
+
+  it("requires review when a scan check fails without findings or command failures", () => {
+    expect(
+      calculateDecision([], [], [
+        { name: "vulnerability-audit", status: "failed", summary: "Network lookup failed." }
+      ])
+    ).toBe("review");
+
+    expect(
+      calculateDecision([], [], [
+        { name: "vulnerability-audit", status: "timed_out", summary: "Audit timed out." }
+      ])
+    ).toBe("review");
+  });
+
+  it("keeps blocker and fix priorities above failed scan checks", () => {
+    const failedCheck = [
+      { name: "vulnerability-audit", status: "failed" as const, summary: "Network lookup failed." }
+    ];
+
+    expect(
+      calculateDecision(
+        [
+          {
+            ruleId: "common.secret.inline",
+            severity: "blocker",
+            confidence: "high",
+            category: "secret",
+            titleKo: "민감정보가 코드에 있습니다",
+            summaryKo: "API 키가 발견되었습니다.",
+            whyItMattersKo: "키가 노출되면 외부인이 사용할 수 있습니다.",
+            possibleIncidentKo: "데이터가 노출될 수 있습니다.",
+            files: [],
+            evidence: "[REDACTED]",
+            fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+          }
+        ],
+        [],
+        failedCheck
+      )
+    ).toBe("block");
+
+    expect(
+      calculateDecision(
+        [
+          {
+            ruleId: "payment.webhook.no-signature",
+            severity: "high",
+            confidence: "high",
+            category: "payment",
+            titleKo: "결제 webhook 검증이 보이지 않습니다",
+            summaryKo: "서명 검증 없이 webhook을 처리할 수 있습니다.",
+            whyItMattersKo: "공격자가 결제 이벤트를 위조할 수 있습니다.",
+            possibleIncidentKo: "유료 기능이 부정 사용될 수 있습니다.",
+            files: [],
+            evidence: "webhook handler",
+            fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+          }
+        ],
+        [],
+        failedCheck
       )
     ).toBe("fix");
   });

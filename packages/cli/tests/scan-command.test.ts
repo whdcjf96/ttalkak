@@ -21,6 +21,31 @@ describe("runScanCommand", () => {
     expect(result.reportPath).toBe(join(root, ".ttalkak", "report.json"));
     expect(report.findings.length).toBeGreaterThan(0);
     expect(reportText).not.toContain("sk_live_1234567890abcdef");
+    expect(report.metadata).toMatchObject({
+      toolVersion: "0.1.0",
+      filesScanned: expect.any(Number),
+      durationMs: expect.any(Number)
+    });
+    expect(report.metadata.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "static-analysis", status: "passed" }),
+        expect.objectContaining({ name: "vulnerability-audit", status: "not_requested" })
+      ])
+    );
+  });
+
+  it("records an unsupported dependency audit instead of treating it as an empty result", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-cli-"));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "demo" }));
+
+    await runScanCommand({ root, runCommands: false, withVulnAudit: true });
+
+    const report = JSON.parse(await readFile(join(root, ".ttalkak", "report.json"), "utf8"));
+    expect(report.metadata.checks).toContainEqual({
+      name: "vulnerability-audit",
+      status: "not_supported",
+      summary: "No supported lockfile was found."
+    });
   });
 
   it("scans the next risky fixture", async () => {
