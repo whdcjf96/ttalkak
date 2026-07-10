@@ -75,6 +75,8 @@ GitHub 링크 입력
 
 CLI는 npm에 공개되어 바로 사용할 수 있습니다. 웹 대시보드 공개 URL은 GitHub Pages 배포가 끝난 뒤 연결할 예정입니다.
 
+가져온 리포트는 현재 탭의 React 메모리에만 표시됩니다. 새로고침하거나 탭을 닫으면 삭제되며, 웹 대시보드는 업로드 API나 브라우저 영구 저장소를 사용하지 않습니다.
+
 지금 레포에서 대시보드를 확인하려면 로컬에서 실행하세요.
 
 ```bash
@@ -165,17 +167,30 @@ npx ttalkak@latest scan fixtures/next-risky-app
 
 ## What 딸깍 Checks
 
-| Category | Examples |
-| --- | --- |
-| Secret / env | inline secret, committed `.env`, public env secret name |
-| Auth / admin | unguarded admin API, 민감 route 보호 누락 |
-| CORS / framework | FastAPI wildcard CORS, Django `DEBUG=True`, wildcard `ALLOWED_HOSTS` |
-| Database | Prisma/Drizzle email unique 누락, schema 위험 신호 |
-| Payment | 결제 webhook signature 검증 누락 의심 |
-| Security baseline | raw SQL, command exec, dangerous HTML, SSRF 의심 URL fetch |
-| Session / browser | 세션 쿠키 보안 옵션, 보안 헤더 baseline |
-| Abuse / ops | 민감 API rate limit, 개인정보 처리방침 확인 |
-| Supply chain | unpinned GitHub Actions, npm/pnpm high/critical audit |
+### 현재 구현됨
+
+현재 rule catalog은 아래 20개 엔트리로 구성됩니다. 대부분은 로컬 정적 패턴 규칙이고, dependency audit 엔트리는 `--with-vuln-audit`를 요청했을 때만 외부 audit 결과를 변환합니다. 리포트의 각 finding에는 고유 ID, 규칙 ID, 심각도, 신뢰도, 경로/근거, 수정 프롬프트가 들어갑니다.
+
+| 범주 | 규칙 수 | 현재 감지 대상 |
+| --- | ---: | --- |
+| Secret / env | 3 | inline secret, `.gitignore` 보호가 불충분한 `.env`, public env가 민감한 이름인 경우 |
+| Auth | 1 | 인증/권한 확인이 보이지 않는 admin route |
+| Python framework / CORS | 3 | Django `DEBUG=True`, wildcard `ALLOWED_HOSTS`, FastAPI wildcard CORS + credentials |
+| Database | 2 | Prisma/Drizzle users email unique 제약 누락 신호 |
+| Payment | 1 | 결제 webhook signature 검증 부재 신호 |
+| Security | 7 | raw SQL, command exec, dangerous HTML, SSRF 의심 URL fetch, insecure session cookie, security headers, 민감 route rate limit |
+| Supply chain | 2 | unpinned GitHub Actions, optional dependency audit의 high/critical 결과 |
+| Ops | 1 | privacy policy 문서 부재 |
+
+스키마상 호환성을 위해 `metadata`는 optional이지만, 새 CLI가 생성하는 리포트에는 tool version, 스캔 시간, 스캔/제외 파일 수와 제외 사유, static analysis와 의존성 audit의 check status가 항상 기록됩니다. 이전 `schemaVersion: 1.0.0` 리포트는 metadata와 finding ID가 없어도 가져올 수 있습니다.
+
+`--run-commands`는 명시적으로 요청했을 때만 root `package.json`의 `build`, `typecheck`, `lint`, `test` script가 존재하는 경우에 실행하고 각 결과를 리포트에 기록합니다. 임의의 script를 실행하거나 테스트 커버리지를 평가하지 않습니다. `--with-vuln-audit`는 별도로 요청했을 때 지원되는 `pnpm-lock.yaml` 또는 `package-lock.json`에 대해 npm/pnpm audit의 high/critical 결과만 반영합니다. 요청하지 않았거나 지원 lockfile이 없는 경우는 finding 0건으로 단정하지 않고 check status로 남겨집니다.
+
+### Planned / 수동 확인
+
+- 규칙 결과는 정적 패턴 기반 신호이며, 인증 우회, 데이터플로우, 런타임 설정, 인프라 전체를 증명하는 정밀 분석은 아닙니다.
+- 도메인, 비밀번호/인증 운영, 백업, 모니터링, 법률/개인정보 적합성과 같은 배포 요건은 프로젝트 소유자가 별도로 확인해야 합니다.
+- GitHub Pages 공개 배포와 다음 npm 버전 publish는 아직 완료된 상태가 아닙니다.
 
 ## Security Model
 
@@ -234,6 +249,7 @@ V1 MVP is local-first.
 - CLI package name: `ttalkak`
 - npm package: [`ttalkak@0.1.0`](https://www.npmjs.com/package/ttalkak)
 - Web dashboard: static Next.js app, local 실행 가능, GitHub Pages 배포 예정
+- CI: pull request와 `main` push에서 Node 22/pnpm 10 frozen install 후 build, test, typecheck, lint를 실행하도록 구성됨; 실제 GitHub Actions 실행 결과는 GitHub에서 확인 필요
 - Server storage: 없음
 - GitHub App / OAuth / PR comments: 아직 없음
 - Mascot direction: [docs/brand/mascot-directions.md](docs/brand/mascot-directions.md)
