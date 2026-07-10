@@ -11,9 +11,9 @@
 
 ## What The Web Dashboard Reads
 
-딸깍 웹 대시보드는 사용자가 직접 가져온 `.ttalkak/report.json` 파일만 브라우저에서 읽습니다.
+딸깍 웹 대시보드는 사용자가 직접 선택한 `.ttalkak/report.json` 파일만 브라우저에서 읽습니다.
 
-현재 MVP 대시보드는 계정, 서버 저장소, 업로드 API를 사용하지 않습니다. 리포트는 브라우저 메모리와 사용자의 로컬 파일 선택 흐름 안에서 처리됩니다.
+V1 웹 대시보드는 계정, 서버 업로드, 서버 저장소, 업로드 API를 사용하지 않습니다. 가져온 리포트는 현재 탭의 React 메모리에서만 표시하며, IndexedDB나 다른 브라우저 영구 저장소에 저장하지 않습니다. 페이지를 새로고침하거나 탭을 닫으면 리포트는 제거됩니다.
 
 ## Report Contents
 
@@ -25,7 +25,7 @@
 - build/typecheck/lint/test 실행 요약
 - Cursor/Claude/Codex에 넣을 수정 프롬프트
 
-리포트는 원본 secret을 그대로 담지 않도록 redaction을 수행합니다. 그래도 파일 경로나 일부 evidence preview가 민감할 수 있으므로, public issue나 외부 채팅에 공유하기 전에는 내용을 확인해야 합니다.
+리포트는 원본 secret을 그대로 담지 않도록 redaction을 수행합니다. 그래도 파일 경로나 일부 evidence preview가 민감할 수 있으므로, 리포트 자체를 public issue나 외부 채팅에 공유하기 전에는 내용을 확인해야 합니다.
 
 ## Optional External Calls
 

@@ -28,6 +28,35 @@ const finding: Finding = {
 };
 
 describe("FindingList", () => {
+  it("shows an imported report without opening IndexedDB", async () => {
+    const open = vi.fn(() => {
+      throw new Error("IndexedDB must not be used for imported reports");
+    });
+    vi.stubGlobal("indexedDB", { open });
+
+    try {
+      const report = {
+        schemaVersion: "1.0.0",
+        generatedAt: "2026-07-09T00:00:00.000Z",
+        project: { name: "memory-only-demo", root: "/redacted/demo", detectedStacks: ["nextjs"] },
+        commandResults: [],
+        findings: [],
+        decision: "pass"
+      };
+
+      render(<Page />);
+      const file = new File([JSON.stringify(report)], "report.json", { type: "application/json" });
+      fireEvent.change(screen.getByLabelText("report.json 가져오기"), {
+        target: { files: [file] }
+      });
+
+      expect(await screen.findByText("memory-only-demo")).toBeTruthy();
+      expect(open).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("renders finding titles", () => {
     render(<FindingList findings={[finding]} selectedFindingId={finding.id ?? null} onSelect={() => {}} />);
     expect(screen.getByText("민감정보가 코드에 직접 들어가 있습니다")).toBeTruthy();

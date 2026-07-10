@@ -6,7 +6,6 @@ import { FindingDetail } from "../features/findings/FindingDetail";
 import { findingIdentity, FindingList } from "../features/findings/FindingList";
 import { ReportImporter } from "../features/import-report/ReportImporter";
 import { DecisionSummary } from "../features/summary/DecisionSummary";
-import { saveStoredReport } from "../lib/report-storage";
 
 const severityRank: Record<Finding["severity"], number> = {
   blocker: 5,
@@ -55,15 +54,9 @@ export default function Page() {
       .slice(0, 3);
   }, [report]);
 
-  async function handleImport(nextReport: TtalkakReport) {
+  function handleImport(nextReport: TtalkakReport) {
     setReport(nextReport);
     setSelectedFindingId(null);
-
-    try {
-      await saveStoredReport(nextReport);
-    } catch {
-      // Imported reports should remain viewable even when browser storage is unavailable.
-    }
   }
 
   return (

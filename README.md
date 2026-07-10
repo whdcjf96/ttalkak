@@ -66,7 +66,7 @@ GitHub 링크 입력
 -> AI 실행 프롬프트 복사
 -> Cursor/Claude/Codex에 붙여넣기
 -> AI가 npx ttalkak@latest scan . --run-commands 실행
--> 생성된 .ttalkak/report.json을 딸깍 웹에 업로드
+-> 생성된 .ttalkak/report.json을 딸깍 웹에서 가져오기
 ```
 
 이 방식도 딸깍 서버가 저장소 코드를 읽지 않습니다. 사용자가 쓰는 AI 코딩 도구가 권한이 있는 워크스페이스에서 로컬 스캐너를 실행하고, 딸깍 웹은 결과 JSON만 읽습니다.
