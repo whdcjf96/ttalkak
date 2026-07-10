@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Finding } from "@ttalkak/report-schema";
+import Page from "../../app/page";
 import { FindingDetail } from "./FindingDetail";
 import { FindingList } from "./FindingList";
 
@@ -28,14 +29,52 @@ const finding: Finding = {
 
 describe("FindingList", () => {
   it("renders finding titles", () => {
-    render(<FindingList findings={[finding]} selectedRuleId={finding.ruleId} onSelect={() => {}} />);
+    render(<FindingList findings={[finding]} selectedFindingId={finding.id ?? null} onSelect={() => {}} />);
     expect(screen.getByText("민감정보가 코드에 직접 들어가 있습니다")).toBeTruthy();
   });
 
   it("shows a useful empty state when there are no findings", () => {
-    render(<FindingList findings={[]} selectedRuleId={null} onSelect={() => {}} />);
+    render(<FindingList findings={[]} selectedFindingId={null} onSelect={() => {}} />);
     expect(screen.getByText("발견 항목이 없습니다")).toBeTruthy();
     expect(screen.getByText("수정 후 다시 스캔해서 결과가 유지되는지 확인하세요.")).toBeTruthy();
+  });
+
+  it("uses a stable fallback identity when a legacy finding has no id", () => {
+    const onSelect = vi.fn();
+
+    render(<FindingList findings={[finding]} selectedFindingId={null} onSelect={onSelect} />);
+    fireEvent.click(screen.getByRole("button", { name: /민감정보가 코드에 직접/ }));
+
+    expect(onSelect).toHaveBeenCalledWith("legacy-finding-0");
+  });
+
+  it("shows the second duplicate-rule finding after it is selected", async () => {
+    const secondFinding: Finding = {
+      ...finding,
+      id: "finding-second",
+      files: [{ path: "src/second.ts" }],
+      evidence: "SECOND_SECRET=[REDACTED]"
+    };
+    const report = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-09T00:00:00.000Z",
+      project: { name: "demo", root: "/redacted/demo", detectedStacks: ["nextjs"] },
+      commandResults: [],
+      findings: [{ ...finding, id: "finding-first" }, secondFinding],
+      decision: "block"
+    };
+
+    render(<Page />);
+    const file = new File([JSON.stringify(report)], "report.json", { type: "application/json" });
+    fireEvent.change(screen.getByLabelText("report.json 가져오기"), {
+      target: { files: [file] }
+    });
+
+    await screen.findByText("src/api.ts");
+    fireEvent.click(screen.getAllByRole("button", { name: /민감정보가 코드에 직접/ })[1]!);
+
+    expect(screen.getByText("src/second.ts")).toBeTruthy();
+    expect(screen.getByText("SECOND_SECRET=[REDACTED]")).toBeTruthy();
   });
 });
 

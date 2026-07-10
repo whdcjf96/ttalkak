@@ -19,6 +19,37 @@ describe("reportSchema", () => {
     expect(reportSchema.parse(report)).toEqual(report);
   });
 
+  it("accepts legacy findings without an id", () => {
+    const report = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-09T00:00:00.000Z",
+      project: {
+        name: "demo",
+        root: "/redacted/demo",
+        detectedStacks: ["nextjs"]
+      },
+      commandResults: [],
+      findings: [
+        {
+          ruleId: "common.secret.inline",
+          severity: "blocker",
+          confidence: "high",
+          category: "secret",
+          titleKo: "민감정보가 코드에 있습니다",
+          summaryKo: "API 키로 보이는 문자열이 발견되었습니다.",
+          whyItMattersKo: "키가 노출되면 외부인이 서비스를 사용할 수 있습니다.",
+          possibleIncidentKo: "요금 폭탄이나 데이터 접근 사고가 날 수 있습니다.",
+          files: [{ path: "src/api.ts" }],
+          evidence: "[REDACTED]",
+          fixPrompt: { cursor: "fix", claude: "fix", codex: "fix" }
+        }
+      ],
+      decision: "block"
+    } as const;
+
+    expect(reportSchema.parse(report)).toEqual(report);
+  });
+
   it("rejects unknown severity values", () => {
     const result = reportSchema.safeParse({
       schemaVersion: "1.0.0",

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Finding, TtalkakReport } from "@ttalkak/report-schema";
 import { FindingDetail } from "../features/findings/FindingDetail";
-import { FindingList } from "../features/findings/FindingList";
+import { findingIdentity, FindingList } from "../features/findings/FindingList";
 import { ReportImporter } from "../features/import-report/ReportImporter";
 import { DecisionSummary } from "../features/summary/DecisionSummary";
 import { saveStoredReport } from "../lib/report-storage";
@@ -24,14 +24,18 @@ const confidenceRank: Record<Finding["confidence"], number> = {
 
 export default function Page() {
   const [report, setReport] = useState<TtalkakReport | null>(null);
-  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
+  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
 
   const selectedFinding = useMemo(() => {
-    if (!report || !selectedRuleId) {
+    if (!report || !selectedFindingId) {
       return report?.findings[0] ?? null;
     }
-    return report.findings.find((finding) => finding.ruleId === selectedRuleId) ?? null;
-  }, [report, selectedRuleId]);
+    return (
+      report.findings.find(
+        (finding, index) => findingIdentity(finding, index) === selectedFindingId
+      ) ?? null
+    );
+  }, [report, selectedFindingId]);
 
   const topFindings = useMemo(() => {
     if (!report) {
@@ -53,7 +57,7 @@ export default function Page() {
 
   async function handleImport(nextReport: TtalkakReport) {
     setReport(nextReport);
-    setSelectedRuleId(null);
+    setSelectedFindingId(null);
 
     try {
       await saveStoredReport(nextReport);
@@ -92,8 +96,12 @@ export default function Page() {
           <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
             <FindingList
               findings={report.findings}
-              selectedRuleId={selectedFinding?.ruleId ?? null}
-              onSelect={setSelectedRuleId}
+              selectedFindingId={
+                selectedFinding
+                  ? findingIdentity(selectedFinding, report.findings.indexOf(selectedFinding))
+                  : null
+              }
+              onSelect={setSelectedFindingId}
             />
             <FindingDetail finding={selectedFinding} />
           </div>

@@ -41,6 +41,7 @@ export const standardsSchema = z.object({
 });
 
 export const findingSchema = z.object({
+  id: z.string().min(1).optional(),
   ruleId: z.string().min(1),
   severity: severitySchema,
   confidence: confidenceSchema,
