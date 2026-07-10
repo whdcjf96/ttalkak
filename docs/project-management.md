@@ -6,18 +6,32 @@
 
 - GitHub repository: `https://github.com/whdcjf96/ttalkak`
 - npm package: `ttalkak`
-- npm version: `0.1.0`
+- npm version: `0.2.0`
 - npm package URL: `https://www.npmjs.com/package/ttalkak`
-- Web dashboard: 현재 레포에서 로컬 실행 가능, 가져온 report는 현재 탭 메모리에만 유지, GitHub Pages 공개 URL은 배포 예정
+- Web dashboard: `https://whdcjf96.github.io/ttalkak/`, 가져온 report는 현재 탭 메모리에만 유지
 - README dashboard screenshot: `docs/assets/dashboard-preview.png`
 - CI: `.github/workflows/ci.yml` 구성 완료. pull request와 `main` push에서 Node 22/pnpm 10으로 frozen install 후 build, test, typecheck, lint를 실행하며, Pages deploy workflow와 분리된다.
-- CI 상태: workflow가 레포에 구성되어 있으나, GitHub Actions의 실제 첫 실행 결과는 GitHub에서 확인 필요
-- 다음 npm 버전: 버전 상향과 publish는 아직 수행되지 않음
+- CI 상태: `0.2.0` 배포 기준 PR과 `main` CI, Pages build/deploy 통과
+- 다음 npm 버전: 다음 릴리스 범위 확정 후 결정
 - 공개 실행 명령:
 
 ```bash
 npx ttalkak@latest scan .
 ```
+
+## 2026-07-10 npm 0.2.0 및 웹 공개 배포 기록
+
+`ttalkak@0.2.0`을 npm registry에 public package로 배포하고 GitHub Pages 대시보드를 공개했다.
+
+검증한 내용:
+
+- `npm view ttalkak@0.2.0 version` -> `0.2.0`
+- 비어 있는 별도 npm cache에서 `npx ttalkak@0.2.0 scan <temp-project>` 실행 성공
+- risky Next.js fixture 기준 발견 항목 `5개`, 배포 판단 `block`
+- 생성 리포트의 `metadata.toolVersion` -> `0.2.0`
+- 생성 리포트의 로컬 root -> `[LOCAL_PROJECT_ROOT]`
+- GitHub Pages HTML과 CSS asset 모두 HTTP `200`
+- `main` CI와 Pages build/deploy 통과
 
 ## 2026-07-10 npm 첫 배포 기록
 
@@ -66,10 +80,10 @@ npx ttalkak@latest scan .
 
 ## 다음 우선순위
 
-1. GitHub Pages repository setting을 설정하고 Pages workflow 실행 후 공개 URL과 대시보드 import를 실제로 검증
-2. 실제 운영 프로젝트 1개 이상에 dogfood 실행 후 false positive와 누락 rule 기록
-3. 다음 npm 버전의 범위와 버전을 정한 뒤 package 검증과 publish 수행
-4. public GitHub repo shallow scan 실험
+1. 실제 운영 프로젝트 1개 이상에 dogfood 실행 후 false positive와 누락 rule 기록
+2. 공개 Pages에서 실제 `report.json` import 상호작용 브라우저 회귀 검증 자동화
+3. public GitHub repo shallow scan 실험
+4. 다음 npm 릴리스 범위와 버전 결정
 5. GitHub App 또는 PR comment는 V1 이후로 유지
 
 ## 릴리스 체크리스트
