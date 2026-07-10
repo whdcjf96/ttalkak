@@ -84,10 +84,17 @@ export const scanCheckSchema = z.object({
   summary: z.string().min(1)
 });
 
+export const skippedFileSchema = z.object({
+  path: z.string().min(1),
+  reason: z.enum(["too_large", "unreadable", "binary"])
+});
+
 export const reportMetadataSchema = z.object({
   toolVersion: z.string().min(1),
   durationMs: z.number().int().nonnegative(),
   filesScanned: z.number().int().nonnegative(),
+  filesSkipped: z.number().int().nonnegative().optional(),
+  skippedFiles: z.array(skippedFileSchema).optional(),
   checks: z.array(scanCheckSchema)
 });
 

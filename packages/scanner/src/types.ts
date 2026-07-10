@@ -16,11 +16,17 @@ export type ProjectFile = {
   text: string;
 };
 
+export type SkippedFile = {
+  path: string;
+  reason: "too_large" | "unreadable" | "binary";
+};
+
 export type ProjectContext = {
   root: string;
   projectName: string;
   detectedStacks: DetectedStack[];
   files: ProjectFile[];
+  skippedFiles?: SkippedFile[];
   packageJson?: {
     name?: string;
     scripts?: Record<string, string>;

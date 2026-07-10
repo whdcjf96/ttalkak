@@ -1,8 +1,18 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import fg from "fast-glob";
 import { detectStacks } from "./project-detector.js";
-import type { ProjectContext, ProjectFile } from "./types.js";
+import type { ProjectContext, ProjectFile, SkippedFile } from "./types.js";
+
+export const MAX_FILE_SIZE_BYTES = 1024 * 1024;
+const FILE_READ_BATCH_SIZE = 8;
+const packageManagerMarkerNames = new Set([
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "yarn.lock",
+  "bun.lock",
+  "bun.lockb"
+]);
 
 const includeGlobs = [
   "**/package.json",
@@ -26,6 +36,8 @@ const includeGlobs = [
   "**/settings.py",
   "**/manage.py",
   "**/main.py",
+  "**/*.py",
+  "middleware.{ts,js}",
   "**/.gitignore",
   "**/.github/workflows/*.{yml,yaml}",
   "**/{privacy,privacy-policy,terms,terms-of-service,개인정보}.{md,mdx,txt}",
@@ -56,6 +68,63 @@ const ignoreGlobs = [
 ];
 
 type PackageJson = NonNullable<ProjectContext["packageJson"]>;
+type ProjectFileRead = {
+  file?: ProjectFile;
+  skippedFile?: SkippedFile;
+};
+
+function isProbablyBinary(content: Buffer): boolean {
+  return content.includes(0);
+}
+
+function isPackageManagerMarker(path: string): boolean {
+  return packageManagerMarkerNames.has(basename(path));
+}
+
+function skippedFileResult(
+  path: string,
+  absolutePath: string,
+  reason: SkippedFile["reason"]
+): ProjectFileRead {
+  const skippedFile = { path, reason };
+
+  if (isPackageManagerMarker(path)) {
+    return {
+      file: { path, absolutePath, text: "" },
+      skippedFile
+    };
+  }
+
+  return { skippedFile };
+}
+
+async function readProjectFile(root: string, path: string): Promise<ProjectFileRead> {
+  const absolutePath = join(root, path);
+
+  try {
+    const metadata = await stat(absolutePath);
+
+    if (metadata.size > MAX_FILE_SIZE_BYTES) {
+      return skippedFileResult(path, absolutePath, "too_large");
+    }
+
+    const content = await readFile(absolutePath);
+
+    if (isProbablyBinary(content)) {
+      return skippedFileResult(path, absolutePath, "binary");
+    }
+
+    return {
+      file: {
+        path,
+        absolutePath,
+        text: content.toString("utf8")
+      }
+    };
+  } catch {
+    return skippedFileResult(path, absolutePath, "unreadable");
+  }
+}
 
 function parsePackageJson(text: string): PackageJson | undefined {
   try {
@@ -96,19 +165,30 @@ function mergePackageJsons(rootPackageJson: PackageJson | undefined, files: Proj
 }
 
 export async function createProjectContext(root: string): Promise<ProjectContext> {
-  const paths = await fg(includeGlobs, {
+  const paths = (await fg(includeGlobs, {
     cwd: root,
     dot: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: ignoreGlobs
-  });
+  })).sort();
 
   const files: ProjectFile[] = [];
+  const skippedFiles: SkippedFile[] = [];
 
-  for (const path of paths) {
-    const absolutePath = join(root, path);
-    const text = await readFile(absolutePath, "utf8").catch(() => "");
-    files.push({ path, absolutePath, text });
+  for (let index = 0; index < paths.length; index += FILE_READ_BATCH_SIZE) {
+    const batch = await Promise.all(
+      paths.slice(index, index + FILE_READ_BATCH_SIZE).map((path) => readProjectFile(root, path))
+    );
+
+    for (const result of batch) {
+      if (result.file) {
+        files.push(result.file);
+      }
+      if (result.skippedFile) {
+        skippedFiles.push(result.skippedFile);
+      }
+    }
   }
 
   const packageFile = files.find((file) => file.path === "package.json");
@@ -121,7 +201,8 @@ export async function createProjectContext(root: string): Promise<ProjectContext
     root,
     projectName,
     detectedStacks,
-    files
+    files,
+    skippedFiles
   };
 
   if (packageJson) {

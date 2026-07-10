@@ -49,6 +49,31 @@ describe("reportSchema", () => {
     expect(reportSchema.parse(report)).toEqual(report);
   });
 
+  it("accepts optional skipped-file metadata without changing the report schema version", () => {
+    const report = {
+      schemaVersion: "1.0.0",
+      generatedAt: "2026-07-10T00:00:00.000Z",
+      project: { name: "demo", root: "/redacted/demo", detectedStacks: ["fastapi"] },
+      commandResults: [],
+      findings: [],
+      decision: "pass",
+      metadata: {
+        toolVersion: "0.1.0",
+        durationMs: 42,
+        filesScanned: 7,
+        filesSkipped: 3,
+        skippedFiles: [
+          { path: "routers/oversized.py", reason: "too_large" },
+          { path: "api/unreadable.ts", reason: "unreadable" },
+          { path: "api/binary.ts", reason: "binary" }
+        ],
+        checks: []
+      }
+    } as const;
+
+    expect(reportSchema.parse(report)).toEqual(report);
+  });
+
   it("accepts legacy findings without an id", () => {
     const report = {
       schemaVersion: "1.0.0",

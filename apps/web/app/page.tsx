@@ -91,6 +91,8 @@ export default function Page() {
             detectedStacks={report.project.detectedStacks}
             generatedAt={report.generatedAt}
             commandCount={report.commandResults.length}
+            filesScanned={report.metadata?.filesScanned}
+            filesSkipped={report.metadata?.filesSkipped}
             checks={report.metadata?.checks}
             topFindings={topFindings}
           />

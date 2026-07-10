@@ -77,6 +77,8 @@ export async function runScanCommand(options: ScanCommandOptions): Promise<ScanC
     toolVersion: TOOL_VERSION,
     durationMs: Date.now() - startedAt,
     filesScanned: context.files.length,
+    filesSkipped: context.skippedFiles?.length ?? 0,
+    skippedFiles: context.skippedFiles ?? [],
     checks
   });
   const outputDir = join(root, ".ttalkak");

@@ -64,6 +64,8 @@ export function DecisionSummary({
   detectedStacks,
   generatedAt,
   commandCount,
+  filesScanned,
+  filesSkipped,
   checks,
   topFindings
 }: {
@@ -73,6 +75,8 @@ export function DecisionSummary({
   detectedStacks: string[];
   generatedAt: string;
   commandCount: number;
+  filesScanned?: number | undefined;
+  filesSkipped?: number | undefined;
   checks?: ScanCheck[] | undefined;
   topFindings: Finding[];
 }) {
@@ -124,6 +128,14 @@ export function DecisionSummary({
             <dt className="text-xs font-semibold uppercase text-slate-500">Commands</dt>
             <dd className="text-slate-700">실행된 명령 {commandCount}개</dd>
           </div>
+          {filesScanned !== undefined ? (
+            <div className="grid gap-1">
+              <dt className="text-xs font-semibold uppercase text-slate-500">Scan files</dt>
+              <dd className="text-slate-700">
+                분석 {filesScanned}개 · 제외 {filesSkipped ?? 0}개
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </div>
 

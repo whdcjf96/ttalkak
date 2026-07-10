@@ -146,6 +146,25 @@ describe("DecisionSummary", () => {
     expect(screen.queryByText("실행하지 못한 점검")).toBeNull();
   });
 
+  it("shows scanned and skipped file counts from report metadata", () => {
+    render(
+      <DecisionSummary
+        decision="review"
+        findingCount={0}
+        projectName="demo"
+        detectedStacks={["fastapi"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        filesScanned={12}
+        filesSkipped={2}
+        topFindings={[]}
+      />
+    );
+
+    expect(screen.getByText("Scan files")).toBeTruthy();
+    expect(screen.getByText("분석 12개 · 제외 2개")).toBeTruthy();
+  });
+
   it("uses finding IDs and legacy indexes for unique Top 3 keys", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const identifiedFinding = { ...highFinding, id: "finding-1" };

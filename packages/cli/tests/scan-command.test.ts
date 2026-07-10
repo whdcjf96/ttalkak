@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +48,25 @@ describe("runScanCommand", () => {
     });
   });
 
+  it("records skipped-file counts and details in the report metadata", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ttalkak-cli-"));
+    await mkdir(join(root, "api"), { recursive: true });
+    await mkdir(join(root, "routers"), { recursive: true });
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "demo" }));
+    await writeFile(join(root, "api", "binary.ts"), Buffer.from([0, 1, 2, 3]));
+    await writeFile(join(root, "routers", "oversized.py"), "x".repeat(1_048_577));
+
+    await runScanCommand({ root, runCommands: false });
+
+    const report = JSON.parse(await readFile(join(root, ".ttalkak", "report.json"), "utf8"));
+    expect(report.metadata.filesScanned).toBe(1);
+    expect(report.metadata.filesSkipped).toBe(2);
+    expect(report.metadata.skippedFiles).toEqual([
+      { path: "api/binary.ts", reason: "binary" },
+      { path: "routers/oversized.py", reason: "too_large" }
+    ]);
+  });
+
   it("scans the next risky fixture", async () => {
     const root = fileURLToPath(new URL("../../../fixtures/next-risky-app", import.meta.url));
     const result = await runScanCommand({ root, runCommands: false });
@@ -57,5 +76,33 @@ describe("runScanCommand", () => {
     expect(result.findingCount).toBeGreaterThan(0);
     expect(report.project.detectedStacks).toContain("nextjs");
     expect(reportText).not.toContain("sk_live_fixture_value_for_detection");
+  });
+
+  it("finds risky FastAPI and Django signals in ordinary route modules", async () => {
+    const fastApiRoot = fileURLToPath(new URL("../../../fixtures/fastapi-risky-app", import.meta.url));
+    const djangoRoot = fileURLToPath(new URL("../../../fixtures/django-risky-app", import.meta.url));
+
+    await runScanCommand({ root: fastApiRoot, runCommands: false });
+    await runScanCommand({ root: djangoRoot, runCommands: false });
+
+    const fastApiReport = JSON.parse(
+      await readFile(join(fastApiRoot, ".ttalkak", "report.json"), "utf8")
+    );
+    const djangoReport = JSON.parse(
+      await readFile(join(djangoRoot, ".ttalkak", "report.json"), "utf8")
+    );
+
+    expect(fastApiReport.findings).toContainEqual(
+      expect.objectContaining({
+        ruleId: "python.fastapi.cors-wildcard",
+        files: [expect.objectContaining({ path: "routers/payment.py" })]
+      })
+    );
+    expect(djangoReport.findings).toContainEqual(
+      expect.objectContaining({
+        ruleId: "python.django.debug-enabled",
+        files: [expect.objectContaining({ path: "users/views.py" })]
+      })
+    );
   });
 });
