@@ -1,5 +1,5 @@
 const assignmentPattern =
-  /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY|DATABASE_URL|STRIPE|TOSS)[A-Z0-9_]*)\s*=\s*([^\s"'`]+)/gi;
+  /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY|DATABASE_URL|STRIPE|TOSS)[A-Z0-9_]*)\s*=\s*(?:"[^"]*"|'[^']*'|`[^`]*`|[^\s"'`]+)/gi;
 
 const bearerPattern = /(Authorization:\s*Bearer\s+)([A-Za-z0-9._~+/=-]{12,})/gi;
 

@@ -20,15 +20,38 @@ function finding(ruleId: string, file: ProjectFile, evidence: string): Finding {
   };
 }
 
+function hasSvixWebhookVerification(text: string): boolean {
+  const importsSvix = /(?:from\s*["']svix["']|require\(\s*["']svix["']\s*\))/i.test(text);
+  if (!importsSvix) {
+    return false;
+  }
+
+  if (/\bnew\s+(?:[A-Za-z_$][\w$]*\s*\.\s*)?Webhook\s*\([^)]*\)\s*\.\s*verify\s*\(/.test(text)) {
+    return true;
+  }
+
+  const instancePattern =
+    /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*new\s+(?:[A-Za-z_$][\w$]*\s*\.\s*)?Webhook\s*\(/g;
+  for (const match of text.matchAll(instancePattern)) {
+    const instanceName = match[1];
+    if (instanceName && new RegExp(`\\b${instanceName}\\s*\\.\\s*verify\\s*\\(`).test(text)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function runPaymentRules(context: ProjectContext): Finding[] {
   const findings: Finding[] = [];
 
   for (const file of context.files) {
     const isWebhookRoute = /webhook/i.test(file.path) && /(stripe|toss|payment|payments)/i.test(file.path);
     const mentionsPayment = /(stripe|toss|webhook)/i.test(`${file.path}\n${file.text}`);
-    const verifiesSignature = /(constructEvent|signature|webhookSecret|verify|svix-id|svix-signature)/i.test(
-      file.text
-    );
+    const verifiesSignature =
+      /\bstripe\s*\.\s*webhooks\s*\.\s*constructEvent\s*\(/i.test(file.text) ||
+      /\b(?:verifyWebhookSignature|verifySignature)\s*\(/i.test(file.text) ||
+      hasSvixWebhookVerification(file.text);
 
     if (isWebhookRoute && mentionsPayment && !verifiesSignature) {
       findings.push(finding("payment.webhook.no-signature", file, file.path));

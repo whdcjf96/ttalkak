@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import type { Finding } from "@ttalkak/report-schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DecisionSummary } from "./DecisionSummary";
 
 const highFinding: Finding = {
@@ -62,5 +62,130 @@ describe("DecisionSummary", () => {
     expect(screen.getByText("통과")).toBeTruthy();
     expect(screen.getByText("발견 항목 0개")).toBeTruthy();
     expect(screen.getByText("배포 전 마지막으로 실제 환경변수와 결제/로그인 플로우를 수동 확인하세요.")).toBeTruthy();
+  });
+
+  it("guides review decisions to inspect findings and incomplete checks", () => {
+    render(
+      <DecisionSummary
+        decision="review"
+        findingCount={0}
+        projectName="demo"
+        detectedStacks={["nextjs"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        topFindings={[]}
+      />
+    );
+
+    expect(
+      screen.getByText("확인이 필요한 항목과 실행하지 못한 점검을 확인한 뒤 배포하세요.")
+    ).toBeTruthy();
+  });
+
+  it("shows failed and timed out checks in the execution failure area", () => {
+    render(
+      <DecisionSummary
+        decision="fix"
+        findingCount={0}
+        projectName="demo"
+        detectedStacks={["nextjs"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        checks={[
+          { name: "static-analysis", status: "passed", summary: "Static security rules completed." },
+          {
+            name: "vulnerability-audit",
+            status: "failed",
+            summary: "audit executable unavailable"
+          },
+          {
+            name: "dependency-audit",
+            status: "timed_out",
+            summary: "Dependency audit timed out."
+          }
+        ]}
+        topFindings={[]}
+      />
+    );
+
+    expect(screen.getByText("실행하지 못한 점검")).toBeTruthy();
+    expect(screen.getByText("vulnerability-audit: 실행 실패")).toBeTruthy();
+    expect(screen.getByText("dependency-audit: 시간 초과")).toBeTruthy();
+    expect(screen.getByText("audit executable unavailable")).toBeTruthy();
+    expect(screen.queryByText("선택 점검 상태")).toBeNull();
+  });
+
+  it("shows unrequested and unsupported checks in a neutral optional-check area", () => {
+    render(
+      <DecisionSummary
+        decision="pass"
+        findingCount={0}
+        projectName="demo"
+        detectedStacks={["nextjs"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        checks={[
+          {
+            name: "vulnerability-audit",
+            status: "not_requested",
+            summary: "Dependency audit was not requested."
+          },
+          {
+            name: "license-check",
+            status: "not_supported",
+            summary: "No supported lockfile was found."
+          }
+        ]}
+        topFindings={[]}
+      />
+    );
+
+    expect(screen.getByText("선택 점검 상태")).toBeTruthy();
+    expect(screen.getByText("vulnerability-audit: 요청하지 않아 실행하지 않음")).toBeTruthy();
+    expect(screen.getByText("license-check: 지원되는 lockfile이 없어 실행하지 않음")).toBeTruthy();
+    expect(screen.queryByText("실행하지 못한 점검")).toBeNull();
+  });
+
+  it("shows scanned and skipped file counts from report metadata", () => {
+    render(
+      <DecisionSummary
+        decision="review"
+        findingCount={0}
+        projectName="demo"
+        detectedStacks={["fastapi"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        filesScanned={12}
+        filesSkipped={2}
+        topFindings={[]}
+      />
+    );
+
+    expect(screen.getByText("Scan files")).toBeTruthy();
+    expect(screen.getByText("분석 12개 · 제외 2개")).toBeTruthy();
+  });
+
+  it("uses finding IDs and legacy indexes for unique Top 3 keys", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const identifiedFinding = { ...highFinding, id: "finding-1" };
+
+    render(
+      <DecisionSummary
+        decision="review"
+        findingCount={2}
+        projectName="demo"
+        detectedStacks={["nextjs"]}
+        generatedAt="2026-07-10T00:00:00.000Z"
+        commandCount={0}
+        topFindings={[
+          identifiedFinding,
+          { ...identifiedFinding, id: "finding-2" },
+          { ...highFinding }
+        ]}
+      />
+    );
+
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

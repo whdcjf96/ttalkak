@@ -5,9 +5,29 @@ import type { ProjectContext, ProjectFile } from "../types.js";
 
 const likelySecretPatterns = [
   /sk_live_[A-Za-z0-9_-]{12,}/,
-  /AKIA[0-9A-Z]{16}/,
-  /(?:SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY)\s*=\s*[^\s"'`]{8,}/i
+  /AKIA[0-9A-Z]{16}/
 ];
+
+const likelySecretAssignment =
+  /\b([A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY)[A-Z0-9_]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`|(os\.(?:getenv\(\s*["'][^"']+["']\s*\)|environ(?:\s*\[\s*["'][^"']+["']\s*\]|\s*\.get\(\s*["'][^"']+["']\s*\))))|([^\s"'`]+))/g;
+
+const placeholderSecretValues = new Set(["your-api-key-here", "changeme", "example", "test"]);
+const safeSecretReference =
+  /^(?:process\.env|env)\.[A-Z0-9_]+$|^os\.(?:getenv\(\s*["'][A-Z0-9_]+["']\s*\)|environ(?:\s*\[\s*["'][A-Z0-9_]+["']\s*\]|\s*\.get\(\s*["'][A-Z0-9_]+["']\s*\)))$/i;
+
+function findLikelySecretAssignment(text: string): string | undefined {
+  for (const match of text.matchAll(likelySecretAssignment)) {
+    const quotedValue = match[2] ?? match[3] ?? match[4];
+    const value = quotedValue ?? match[5] ?? match[6] ?? "";
+    if (
+      value.length >= 8 &&
+      !placeholderSecretValues.has(value.toLowerCase()) &&
+      (quotedValue !== undefined || !safeSecretReference.test(value))
+    ) {
+      return match[0];
+    }
+  }
+}
 
 function findingFromRule(ruleId: string, file: ProjectFile, evidence: string): Finding {
   const meta = getRuleMeta(ruleId);
@@ -49,12 +69,18 @@ export function runCommonRules(context: ProjectContext): Finding[] {
       continue;
     }
 
+    let evidence: string | undefined;
     for (const pattern of likelySecretPatterns) {
       const match = file.text.match(pattern);
       if (match?.[0]) {
-        findings.push(findingFromRule("common.secret.inline", file, match[0]));
+        evidence = match[0];
         break;
       }
+    }
+
+    evidence ??= findLikelySecretAssignment(file.text);
+    if (evidence) {
+      findings.push(findingFromRule("common.secret.inline", file, evidence));
     }
   }
 

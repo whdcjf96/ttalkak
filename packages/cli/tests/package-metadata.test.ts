@@ -2,10 +2,17 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { TOOL_VERSION } from "../src/version.js";
 
 const packageRoot = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 
 describe("package metadata", () => {
+  it("keeps the report tool version aligned with package.json", async () => {
+    const packageJson = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
+
+    expect(TOOL_VERSION).toBe(packageJson.version);
+  });
+
   it("is configured as an npx-ready public CLI package", async () => {
     const packageJson = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
 

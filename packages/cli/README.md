@@ -7,19 +7,19 @@
 ## Usage
 
 ```bash
-npx ttalkak scan .
+npx ttalkak@latest scan .
 ```
 
 Run build/typecheck/lint/test checks when available:
 
 ```bash
-npx ttalkak scan . --run-commands
+npx ttalkak@latest scan . --run-commands
 ```
 
 Run dependency audit as an explicit opt-in:
 
 ```bash
-npx ttalkak scan . --with-vuln-audit
+npx ttalkak@latest scan . --with-vuln-audit
 ```
 
 The scanner writes `.ttalkak/report.json` in the target project. Source code is scanned locally and is not uploaded by the CLI.
@@ -27,4 +27,5 @@ The scanner writes `.ttalkak/report.json` in the target project. Source code is 
 ## Links
 
 - Repository: https://github.com/whdcjf96/ttalkak
+- Project notes: https://github.com/whdcjf96/ttalkak/blob/main/docs/project-management.md
 - Privacy model: https://github.com/whdcjf96/ttalkak/blob/main/docs/privacy.md

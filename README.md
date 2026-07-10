@@ -28,6 +28,8 @@
   ·
   <a href="docs/privacy.md">Privacy</a>
   ·
+  <a href="docs/project-management.md">Project Notes</a>
+  ·
   <a href="#roadmap">Roadmap</a>
 </p>
 
@@ -50,7 +52,7 @@ AI에게 “보안 문제 찾아줘”라고 막연히 묻는 방식은 매번 �
 ### 1. 터미널이 익숙하다면
 
 ```bash
-npx ttalkak scan .
+npx ttalkak@latest scan .
 ```
 
 스캔이 끝나면 프로젝트 안에 `.ttalkak/report.json`이 생성됩니다. 딸깍 웹 대시보드에서 이 파일을 가져오면 배포 판단, Top 3 위험 항목, 수정 프롬프트를 볼 수 있습니다.
@@ -63,11 +65,28 @@ GitHub 링크를 딸깍 웹 첫 화면에 넣으면 Cursor/Claude/Codex에 붙�
 GitHub 링크 입력
 -> AI 실행 프롬프트 복사
 -> Cursor/Claude/Codex에 붙여넣기
--> AI가 npx ttalkak scan . --run-commands 실행
--> 생성된 .ttalkak/report.json을 딸깍 웹에 업로드
+-> AI가 npx ttalkak@latest scan . --run-commands 실행
+-> 생성된 .ttalkak/report.json을 딸깍 웹에서 가져오기
 ```
 
 이 방식도 딸깍 서버가 저장소 코드를 읽지 않습니다. 사용자가 쓰는 AI 코딩 도구가 권한이 있는 워크스페이스에서 로컬 스캐너를 실행하고, 딸깍 웹은 결과 JSON만 읽습니다.
+
+## Web Dashboard
+
+CLI는 npm에 공개되어 바로 사용할 수 있습니다. 웹 대시보드 공개 URL은 GitHub Pages 배포가 끝난 뒤 연결할 예정입니다.
+
+가져온 리포트는 현재 탭의 React 메모리에만 표시됩니다. 새로고침하거나 탭을 닫으면 삭제되며, 웹 대시보드는 업로드 API나 브라우저 영구 저장소를 사용하지 않습니다.
+
+지금 레포에서 대시보드를 확인하려면 로컬에서 실행하세요.
+
+```bash
+git clone https://github.com/whdcjf96/ttalkak.git
+cd ttalkak
+pnpm install
+pnpm --filter @ttalkak/web dev
+```
+
+그다음 브라우저에서 `http://localhost:3000`을 열고 `.ttalkak/report.json`을 가져오면 됩니다.
 
 ## What You Get
 
@@ -81,20 +100,26 @@ GitHub 링크 입력
 | 검출 위치와 근거 | 파일 경로, 라인, 마스킹된 evidence를 보여줍니다. |
 | AI 수정 프롬프트 | Cursor, Claude, Codex에 바로 넣을 수 있는 수정 요청을 제공합니다. |
 
+## Dashboard Preview
+
+<p align="center">
+  <img src="docs/assets/dashboard-preview.png" alt="딸깍 웹 대시보드에서 배포 막기 판단, Top 3 위험 항목, 수정 프롬프트를 보여주는 화면" width="900" />
+</p>
+
 ## Quick Start
 
 ```bash
 # 현재 프로젝트를 스캔합니다.
-npx ttalkak scan .
+npx ttalkak@latest scan .
 
 # 모노레포에서 특정 앱만 스캔합니다.
-npx ttalkak scan apps/web
+npx ttalkak@latest scan apps/web
 
 # build/typecheck/lint/test까지 함께 확인합니다.
-npx ttalkak scan . --run-commands
+npx ttalkak@latest scan . --run-commands
 
 # npm/pnpm audit 기반 high/critical 의존성 취약점도 확인합니다.
-npx ttalkak scan . --with-vuln-audit
+npx ttalkak@latest scan . --with-vuln-audit
 ```
 
 기본 스캔은 `fixtures`, `tests`, `examples`, `e2e`, 빌드 산출물, `node_modules`를 제외합니다.
@@ -104,7 +129,7 @@ npx ttalkak scan . --with-vuln-audit
 이 저장소를 clone한 상태라면 일부러 위험하게 만든 fixture로 딸깍 리포트를 바로 볼 수 있습니다.
 
 ```bash
-npx ttalkak scan fixtures/next-risky-app
+npx ttalkak@latest scan fixtures/next-risky-app
 ```
 
 예상되는 항목:
@@ -142,17 +167,30 @@ npx ttalkak scan fixtures/next-risky-app
 
 ## What 딸깍 Checks
 
-| Category | Examples |
-| --- | --- |
-| Secret / env | inline secret, committed `.env`, public env secret name |
-| Auth / admin | unguarded admin API, 민감 route 보호 누락 |
-| CORS / framework | FastAPI wildcard CORS, Django `DEBUG=True`, wildcard `ALLOWED_HOSTS` |
-| Database | Prisma/Drizzle email unique 누락, schema 위험 신호 |
-| Payment | 결제 webhook signature 검증 누락 의심 |
-| Security baseline | raw SQL, command exec, dangerous HTML, SSRF 의심 URL fetch |
-| Session / browser | 세션 쿠키 보안 옵션, 보안 헤더 baseline |
-| Abuse / ops | 민감 API rate limit, 개인정보 처리방침 확인 |
-| Supply chain | unpinned GitHub Actions, npm/pnpm high/critical audit |
+### 현재 구현됨
+
+현재 rule catalog은 아래 20개 엔트리로 구성됩니다. 대부분은 로컬 정적 패턴 규칙이고, dependency audit 엔트리는 `--with-vuln-audit`를 요청했을 때만 외부 audit 결과를 변환합니다. 리포트의 각 finding에는 고유 ID, 규칙 ID, 심각도, 신뢰도, 경로/근거, 수정 프롬프트가 들어갑니다.
+
+| 범주 | 규칙 수 | 현재 감지 대상 |
+| --- | ---: | --- |
+| Secret / env | 3 | inline secret, `.gitignore` 보호가 불충분한 `.env`, public env가 민감한 이름인 경우 |
+| Auth | 1 | 인증/권한 확인이 보이지 않는 admin route |
+| Python framework / CORS | 3 | Django `DEBUG=True`, wildcard `ALLOWED_HOSTS`, FastAPI wildcard CORS + credentials |
+| Database | 2 | Prisma/Drizzle users email unique 제약 누락 신호 |
+| Payment | 1 | 결제 webhook signature 검증 부재 신호 |
+| Security | 7 | raw SQL, command exec, dangerous HTML, SSRF 의심 URL fetch, insecure session cookie, security headers, 민감 route rate limit |
+| Supply chain | 2 | unpinned GitHub Actions, optional dependency audit의 high/critical 결과 |
+| Ops | 1 | privacy policy 문서 부재 |
+
+스키마상 호환성을 위해 `metadata`는 optional이지만, 새 CLI가 생성하는 리포트에는 tool version, 스캔 시간, 스캔/제외 파일 수와 제외 사유, static analysis와 의존성 audit의 check status가 항상 기록됩니다. 이전 `schemaVersion: 1.0.0` 리포트는 metadata와 finding ID가 없어도 가져올 수 있습니다.
+
+`--run-commands`는 명시적으로 요청했을 때만 root `package.json`의 `build`, `typecheck`, `lint`, `test` script가 존재하는 경우에 실행하고 각 결과를 리포트에 기록합니다. 임의의 script를 실행하거나 테스트 커버리지를 평가하지 않습니다. `--with-vuln-audit`는 별도로 요청했을 때 지원되는 `pnpm-lock.yaml` 또는 `package-lock.json`에 대해 npm/pnpm audit의 high/critical 결과만 반영합니다. 요청하지 않았거나 지원 lockfile이 없는 경우는 finding 0건으로 단정하지 않고 check status로 남겨집니다.
+
+### Planned / 수동 확인
+
+- 규칙 결과는 정적 패턴 기반 신호이며, 인증 우회, 데이터플로우, 런타임 설정, 인프라 전체를 증명하는 정밀 분석은 아닙니다.
+- 도메인, 비밀번호/인증 운영, 백업, 모니터링, 법률/개인정보 적합성과 같은 배포 요건은 프로젝트 소유자가 별도로 확인해야 합니다.
+- GitHub Pages 공개 배포와 다음 npm 버전 publish는 아직 완료된 상태가 아닙니다.
 
 ## Security Model
 
@@ -160,7 +198,7 @@ V1의 기본 원칙은 단순합니다.
 
 ```text
 local project
-  -> npx ttalkak scan .
+  -> npx ttalkak@latest scan .
   -> .ttalkak/report.json
   -> web dashboard imports JSON in the browser
 ```
@@ -209,10 +247,13 @@ Web dashboard
 V1 MVP is local-first.
 
 - CLI package name: `ttalkak`
-- Web dashboard: static Next.js app, GitHub Pages 배포 가능
+- npm package: [`ttalkak@0.1.0`](https://www.npmjs.com/package/ttalkak)
+- Web dashboard: static Next.js app, local 실행 가능, GitHub Pages 배포 예정
+- CI: pull request와 `main` push에서 Node 22/pnpm 10 frozen install 후 build, test, typecheck, lint를 실행하도록 구성됨; 실제 GitHub Actions 실행 결과는 GitHub에서 확인 필요
 - Server storage: 없음
 - GitHub App / OAuth / PR comments: 아직 없음
 - Mascot direction: [docs/brand/mascot-directions.md](docs/brand/mascot-directions.md)
+- Project notes: [docs/project-management.md](docs/project-management.md)
 
 ## Roadmap
 
@@ -222,8 +263,8 @@ V1 MVP is local-first.
 - [x] GitHub link -> AI execution prompt
 - [x] Optional build/typecheck/lint/test runner
 - [x] Optional npm/pnpm vulnerability audit
-- [ ] Screenshot/GIF in README
-- [ ] Mascot / hero image
+- [x] Screenshot/GIF in README
+- [x] Mascot / hero image
 - [ ] Public GitHub repo shallow scan experiment
 - [ ] GitHub App / PR comments
 - [ ] Team workspace and historical reports
@@ -240,9 +281,9 @@ pnpm build
 
 ## Open Source Launch Checklist
 
-- npm package `ttalkak` publish
-- LICENSE 결정 및 파일 추가
-- GitHub Pages dashboard publish
-- README screenshot/GIF 추가
-- Mascot / hero image 추가
-- GitHub topics: `security`, `qa`, `nextjs`, `react`, `fastapi`, `django`, `prisma`, `vibe-coding`
+- [x] npm package `ttalkak` publish
+- [x] LICENSE 결정 및 파일 추가
+- [ ] GitHub Pages dashboard publish
+- [x] README screenshot/GIF 추가
+- [x] Mascot / hero image 추가
+- [ ] GitHub topics: `security`, `qa`, `nextjs`, `react`, `fastapi`, `django`, `prisma`, `vibe-coding`

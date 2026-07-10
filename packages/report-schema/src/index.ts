@@ -41,6 +41,7 @@ export const standardsSchema = z.object({
 });
 
 export const findingSchema = z.object({
+  id: z.string().min(1).optional(),
   ruleId: z.string().min(1),
   severity: severitySchema,
   confidence: confidenceSchema,
@@ -69,6 +70,34 @@ export const commandResultSchema = z.object({
   outputPreview: z.string()
 });
 
+export const checkStatusSchema = z.enum([
+  "passed",
+  "failed",
+  "timed_out",
+  "not_requested",
+  "not_supported"
+]);
+
+export const scanCheckSchema = z.object({
+  name: z.string().min(1),
+  status: checkStatusSchema,
+  summary: z.string().min(1)
+});
+
+export const skippedFileSchema = z.object({
+  path: z.string().min(1),
+  reason: z.enum(["too_large", "unreadable", "binary"])
+});
+
+export const reportMetadataSchema = z.object({
+  toolVersion: z.string().min(1),
+  durationMs: z.number().int().nonnegative(),
+  filesScanned: z.number().int().nonnegative(),
+  filesSkipped: z.number().int().nonnegative().optional(),
+  skippedFiles: z.array(skippedFileSchema).optional(),
+  checks: z.array(scanCheckSchema)
+});
+
 export const reportSchema = z.object({
   schemaVersion: z.literal("1.0.0"),
   generatedAt: z.string().datetime(),
@@ -79,7 +108,8 @@ export const reportSchema = z.object({
   }),
   commandResults: z.array(commandResultSchema),
   findings: z.array(findingSchema),
-  decision: decisionSchema
+  decision: decisionSchema,
+  metadata: reportMetadataSchema.optional()
 });
 
 export type Severity = z.infer<typeof severitySchema>;
@@ -88,11 +118,15 @@ export type Category = z.infer<typeof categorySchema>;
 export type DeploymentDecision = z.infer<typeof decisionSchema>;
 export type Finding = z.infer<typeof findingSchema>;
 export type CommandResult = z.infer<typeof commandResultSchema>;
+export type CheckStatus = z.infer<typeof checkStatusSchema>;
+export type ScanCheck = z.infer<typeof scanCheckSchema>;
+export type ReportMetadata = z.infer<typeof reportMetadataSchema>;
 export type TtalkakReport = z.infer<typeof reportSchema>;
 
 export function calculateDecision(
   findings: Finding[],
-  commandResults: CommandResult[]
+  commandResults: CommandResult[],
+  checks?: ScanCheck[]
 ): DeploymentDecision {
   if (findings.some((finding) => finding.severity === "blocker")) {
     return "block";
@@ -103,6 +137,10 @@ export function calculateDecision(
     commandResults.some((result) => result.status === "failed" || result.status === "timed_out")
   ) {
     return "fix";
+  }
+
+  if (checks?.some((check) => check.status === "failed" || check.status === "timed_out")) {
+    return "review";
   }
 
   if (findings.some((finding) => finding.severity === "medium" || finding.severity === "low")) {

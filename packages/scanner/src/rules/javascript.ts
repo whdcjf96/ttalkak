@@ -23,7 +23,60 @@ function finding(ruleId: string, file: ProjectFile, evidence: string): Finding {
 const publicEnvSecretName =
   /\b(?:NEXT_PUBLIC|VITE)_[A-Z0-9_]*(?:SECRET|TOKEN|PRIVATE|PASSWORD|SERVICE_ROLE|API_KEY)[A-Z0-9_]*\b/;
 const authGuardPattern =
-  /\b(auth|session|getServerSession|currentUser|requireAuth|isAdmin|role|permission|authorize)\b/i;
+  /\b(?:auth|session|getServerSession|currentUser|requireAuth|isAdmin|authorize)\s*\(/i;
+
+function withoutCommentsAndStrings(text: string): string {
+  let result = "";
+  let quote: "'" | '"' | "`" | undefined;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index] ?? "";
+    const next = text[index + 1] ?? "";
+
+    if (quote) {
+      if (character === "\\" && next) {
+        index += 1;
+      } else if (character === quote) {
+        quote = undefined;
+      }
+      continue;
+    }
+
+    if (character === "'" || character === '"' || character === "`") {
+      quote = character;
+      continue;
+    }
+
+    if (character === "/" && next === "/") {
+      while (index < text.length && text[index] !== "\n") {
+        index += 1;
+      }
+      if (index < text.length) {
+        result += "\n";
+      }
+      continue;
+    }
+
+    if (character === "/" && next === "*") {
+      index += 2;
+      while (index < text.length) {
+        if (text[index] === "*" && text[index + 1] === "/") {
+          index += 1;
+          break;
+        }
+        if (text[index] === "\n") {
+          result += "\n";
+        }
+        index += 1;
+      }
+      continue;
+    }
+
+    result += character;
+  }
+
+  return result;
+}
 
 export function runJavaScriptRules(context: ProjectContext): Finding[] {
   const findings: Finding[] = [];
@@ -38,7 +91,7 @@ export function runJavaScriptRules(context: ProjectContext): Finding[] {
       /(?:^|\/)(admin|dashboard|manage)(?:\/|$)/i.test(file.path) &&
       /route\.(ts|tsx|js|jsx)$/.test(file.path);
 
-    if (isAdminRoute && !authGuardPattern.test(file.text)) {
+    if (isAdminRoute && !authGuardPattern.test(withoutCommentsAndStrings(file.text))) {
       findings.push(finding("javascript.admin-route.unguarded", file, file.path));
     }
   }

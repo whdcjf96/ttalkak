@@ -18,14 +18,18 @@ const severityTone: Record<Finding["severity"], string> = {
   info: "bg-emerald-50 text-emerald-700"
 };
 
+export function findingIdentity(finding: Finding, index: number): string {
+  return finding.id ?? `legacy-finding-${index}`;
+}
+
 export function FindingList({
   findings,
-  selectedRuleId,
+  selectedFindingId,
   onSelect
 }: {
   findings: Finding[];
-  selectedRuleId: string | null;
-  onSelect: (ruleId: string) => void;
+  selectedFindingId: string | null;
+  onSelect: (findingId: string) => void;
 }) {
   return (
     <section className="rounded-lg border border-slate-200 bg-white">
@@ -41,28 +45,32 @@ export function FindingList({
             </p>
           </div>
         ) : null}
-        {findings.map((finding) => (
-          <button
-            key={`${finding.ruleId}-${finding.files[0]?.path ?? "project"}`}
-            type="button"
-            onClick={() => onSelect(finding.ruleId)}
-            className={`w-full px-4 py-4 text-left transition hover:bg-slate-50 ${
-              selectedRuleId === finding.ruleId ? "bg-slate-100" : "bg-white"
-            }`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold leading-5 text-slate-950">{finding.titleKo}</p>
-              <span
-                className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${severityTone[finding.severity]}`}
-              >
-                {severityLabels[finding.severity]}
-              </span>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
-              {finding.category} · 신뢰도 {finding.confidence}
-            </p>
-          </button>
-        ))}
+        {findings.map((finding, index) => {
+          const id = findingIdentity(finding, index);
+
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSelect(id)}
+              className={`w-full px-4 py-4 text-left transition hover:bg-slate-50 ${
+                selectedFindingId === id ? "bg-slate-100" : "bg-white"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold leading-5 text-slate-950">{finding.titleKo}</p>
+                <span
+                  className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-bold ${severityTone[finding.severity]}`}
+                >
+                  {severityLabels[finding.severity]}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                {finding.category} · 신뢰도 {finding.confidence}
+              </p>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

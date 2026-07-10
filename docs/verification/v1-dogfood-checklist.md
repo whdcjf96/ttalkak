@@ -2,7 +2,7 @@
 
 실제 운영 프로젝트에서 확인할 항목:
 
-- `npx ttalkak scan`이 30초 안에 report를 생성한다.
+- `npx ttalkak@latest scan .`이 30초 안에 report를 생성한다.
 - report에 원본 secret 값이 포함되지 않는다.
 - build, lint, test 실패가 command result로 기록된다.
 - Next.js 또는 Vite public env 위험을 찾는다.
