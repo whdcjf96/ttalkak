@@ -19,17 +19,17 @@ const coverageItems = [
 const usageRows = [
   {
     label: "기본 스캔",
-    command: "npx ttalkak scan .",
+    command: "npx ttalkak@latest scan .",
     description: "코드를 로컬에서 읽고 출시 전 위험 신호를 report.json으로 만듭니다."
   },
   {
     label: "빌드/테스트까지 같이 확인",
-    command: "npx ttalkak scan . --run-commands",
+    command: "npx ttalkak@latest scan . --run-commands",
     description: "프로젝트의 build, typecheck, lint, test 명령까지 함께 실행합니다."
   },
   {
     label: "의존성 취약점까지 확인",
-    command: "npx ttalkak scan . --with-vuln-audit",
+    command: "npx ttalkak@latest scan . --with-vuln-audit",
     description: "패키지 매니저의 audit 명령으로 high/critical 취약점을 리포트에 포함합니다."
   }
 ];
@@ -72,7 +72,7 @@ ${repository}
 해야 할 일:
 1. 저장소를 열거나 clone 해줘.
 2. 프로젝트 루트에서 다음 명령을 실행해줘:
-   npx ttalkak scan . --run-commands
+   npx ttalkak@latest scan . --run-commands
 3. 실행이 끝나면 .ttalkak/report.json 파일이 생성됐는지 확인해줘.
 4. 코드를 임의로 수정하지 말고, 먼저 리포트 생성까지만 해줘.
 5. 생성된 .ttalkak/report.json 파일을 내가 딸깍 웹 대시보드에 업로드할 수 있게 준비해줘.
@@ -297,7 +297,7 @@ export function ReportImporter({
               <li>
                 <span className="font-semibold text-slate-950">2. 로컬 스캐너 실행</span>
                 <code className="mt-2 block overflow-x-auto rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white">
-                  npx ttalkak scan .
+                  npx ttalkak@latest scan .
                 </code>
               </li>
               <li>

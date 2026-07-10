@@ -28,6 +28,8 @@
   ·
   <a href="docs/privacy.md">Privacy</a>
   ·
+  <a href="docs/project-management.md">Project Notes</a>
+  ·
   <a href="#roadmap">Roadmap</a>
 </p>
 
@@ -50,7 +52,7 @@ AI에게 “보안 문제 찾아줘”라고 막연히 묻는 방식은 매번 �
 ### 1. 터미널이 익숙하다면
 
 ```bash
-npx ttalkak scan .
+npx ttalkak@latest scan .
 ```
 
 스캔이 끝나면 프로젝트 안에 `.ttalkak/report.json`이 생성됩니다. 딸깍 웹 대시보드에서 이 파일을 가져오면 배포 판단, Top 3 위험 항목, 수정 프롬프트를 볼 수 있습니다.
@@ -63,11 +65,26 @@ GitHub 링크를 딸깍 웹 첫 화면에 넣으면 Cursor/Claude/Codex에 붙�
 GitHub 링크 입력
 -> AI 실행 프롬프트 복사
 -> Cursor/Claude/Codex에 붙여넣기
--> AI가 npx ttalkak scan . --run-commands 실행
+-> AI가 npx ttalkak@latest scan . --run-commands 실행
 -> 생성된 .ttalkak/report.json을 딸깍 웹에 업로드
 ```
 
 이 방식도 딸깍 서버가 저장소 코드를 읽지 않습니다. 사용자가 쓰는 AI 코딩 도구가 권한이 있는 워크스페이스에서 로컬 스캐너를 실행하고, 딸깍 웹은 결과 JSON만 읽습니다.
+
+## Web Dashboard
+
+CLI는 npm에 공개되어 바로 사용할 수 있습니다. 웹 대시보드 공개 URL은 GitHub Pages 배포가 끝난 뒤 연결할 예정입니다.
+
+지금 레포에서 대시보드를 확인하려면 로컬에서 실행하세요.
+
+```bash
+git clone https://github.com/whdcjf96/ttalkak.git
+cd ttalkak
+pnpm install
+pnpm --filter @ttalkak/web dev
+```
+
+그다음 브라우저에서 `http://localhost:3000`을 열고 `.ttalkak/report.json`을 가져오면 됩니다.
 
 ## What You Get
 
@@ -81,20 +98,26 @@ GitHub 링크 입력
 | 검출 위치와 근거 | 파일 경로, 라인, 마스킹된 evidence를 보여줍니다. |
 | AI 수정 프롬프트 | Cursor, Claude, Codex에 바로 넣을 수 있는 수정 요청을 제공합니다. |
 
+## Dashboard Preview
+
+<p align="center">
+  <img src="docs/assets/dashboard-preview.png" alt="딸깍 웹 대시보드에서 배포 막기 판단, Top 3 위험 항목, 수정 프롬프트를 보여주는 화면" width="900" />
+</p>
+
 ## Quick Start
 
 ```bash
 # 현재 프로젝트를 스캔합니다.
-npx ttalkak scan .
+npx ttalkak@latest scan .
 
 # 모노레포에서 특정 앱만 스캔합니다.
-npx ttalkak scan apps/web
+npx ttalkak@latest scan apps/web
 
 # build/typecheck/lint/test까지 함께 확인합니다.
-npx ttalkak scan . --run-commands
+npx ttalkak@latest scan . --run-commands
 
 # npm/pnpm audit 기반 high/critical 의존성 취약점도 확인합니다.
-npx ttalkak scan . --with-vuln-audit
+npx ttalkak@latest scan . --with-vuln-audit
 ```
 
 기본 스캔은 `fixtures`, `tests`, `examples`, `e2e`, 빌드 산출물, `node_modules`를 제외합니다.
@@ -104,7 +127,7 @@ npx ttalkak scan . --with-vuln-audit
 이 저장소를 clone한 상태라면 일부러 위험하게 만든 fixture로 딸깍 리포트를 바로 볼 수 있습니다.
 
 ```bash
-npx ttalkak scan fixtures/next-risky-app
+npx ttalkak@latest scan fixtures/next-risky-app
 ```
 
 예상되는 항목:
@@ -160,7 +183,7 @@ V1의 기본 원칙은 단순합니다.
 
 ```text
 local project
-  -> npx ttalkak scan .
+  -> npx ttalkak@latest scan .
   -> .ttalkak/report.json
   -> web dashboard imports JSON in the browser
 ```
@@ -209,10 +232,12 @@ Web dashboard
 V1 MVP is local-first.
 
 - CLI package name: `ttalkak`
-- Web dashboard: static Next.js app, GitHub Pages 배포 가능
+- npm package: [`ttalkak@0.1.0`](https://www.npmjs.com/package/ttalkak)
+- Web dashboard: static Next.js app, local 실행 가능, GitHub Pages 배포 예정
 - Server storage: 없음
 - GitHub App / OAuth / PR comments: 아직 없음
 - Mascot direction: [docs/brand/mascot-directions.md](docs/brand/mascot-directions.md)
+- Project notes: [docs/project-management.md](docs/project-management.md)
 
 ## Roadmap
 
@@ -222,8 +247,8 @@ V1 MVP is local-first.
 - [x] GitHub link -> AI execution prompt
 - [x] Optional build/typecheck/lint/test runner
 - [x] Optional npm/pnpm vulnerability audit
-- [ ] Screenshot/GIF in README
-- [ ] Mascot / hero image
+- [x] Screenshot/GIF in README
+- [x] Mascot / hero image
 - [ ] Public GitHub repo shallow scan experiment
 - [ ] GitHub App / PR comments
 - [ ] Team workspace and historical reports
@@ -240,9 +265,9 @@ pnpm build
 
 ## Open Source Launch Checklist
 
-- npm package `ttalkak` publish
-- LICENSE 결정 및 파일 추가
-- GitHub Pages dashboard publish
-- README screenshot/GIF 추가
-- Mascot / hero image 추가
-- GitHub topics: `security`, `qa`, `nextjs`, `react`, `fastapi`, `django`, `prisma`, `vibe-coding`
+- [x] npm package `ttalkak` publish
+- [x] LICENSE 결정 및 파일 추가
+- [ ] GitHub Pages dashboard publish
+- [x] README screenshot/GIF 추가
+- [x] Mascot / hero image 추가
+- [ ] GitHub topics: `security`, `qa`, `nextjs`, `react`, `fastapi`, `django`, `prisma`, `vibe-coding`

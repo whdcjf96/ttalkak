@@ -18,7 +18,7 @@ describe("ReportImporter", () => {
     expect(screen.getByText("질문을 몰라도 됨")).toBeTruthy();
     expect(screen.getByText("결과가 남음")).toBeTruthy();
     expect(screen.getByText("먼저 로컬에서 스캔하세요")).toBeTruthy();
-    expect(screen.getAllByText("npx ttalkak scan .").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("npx ttalkak@latest scan .").length).toBeGreaterThan(0);
     expect(screen.getByText(".ttalkak/report.json")).toBeTruthy();
     expect(screen.getByText("코드는 업로드하지 않고 결과 JSON만 읽습니다.")).toBeTruthy();
     expect(screen.getByText("빌드/테스트까지 같이 확인")).toBeTruthy();
@@ -35,7 +35,7 @@ describe("ReportImporter", () => {
     const prompt = screen.getByLabelText("AI 실행 프롬프트") as HTMLTextAreaElement;
 
     expect(prompt.value).toContain("https://github.com/example/demo");
-    expect(prompt.value).toContain("npx ttalkak scan . --run-commands");
+    expect(prompt.value).toContain("npx ttalkak@latest scan . --run-commands");
     expect(prompt.value).toContain(".ttalkak/report.json");
     expect(prompt.value).toContain("코드를 임의로 수정하지 말고");
     expect(screen.getByText("터미널이 익숙하지 않아도 됩니다")).toBeTruthy();

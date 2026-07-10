@@ -12,13 +12,13 @@ test("imports a 딸깍 report and renders the decision", async ({ page }) => {
   await expect(page.getByText("질문을 몰라도 됨")).toBeVisible();
   await page.getByLabel("GitHub 저장소 링크", { exact: true }).fill("https://github.com/example/demo");
   await expect(page.getByRole("textbox", { name: "AI 실행 프롬프트" })).toHaveValue(
-    /npx ttalkak scan \. --run-commands/
+    /npx ttalkak@latest scan \. --run-commands/
   );
   await expect(
     page
       .locator("section")
       .filter({ hasText: "Quick Start" })
-      .getByText("npx ttalkak scan .", { exact: true })
+      .getByText("npx ttalkak@latest scan .", { exact: true })
   ).toBeVisible();
 
   const fileInput = page.getByLabel("report.json 가져오기");
