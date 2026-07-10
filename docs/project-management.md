@@ -21,7 +21,7 @@ npx ttalkak@latest scan .
 
 ## 2026-07-10 npm 0.2.1 정확도 hotfix
 
-네 개의 실제 운영/사이드 프로젝트 dogfood 결과를 기준으로 정적 규칙의 blocker 오탐과 스캔 범위를 보정했다.
+네 개의 실제 운영/사이드 프로젝트 dogfood 결과를 기준으로 정적 규칙의 blocker 오탐과 스캔 범위를 보정하고 `ttalkak@0.2.1`을 npm에 배포했다.
 
 핵심 변경:
 
@@ -42,6 +42,16 @@ npx ttalkak@latest scan .
 | Trend Research | 1 | 0 | pass |
 
 남긴 항목은 public token 신뢰 구조, GitHub Action SHA 고정, 민감 POST rate limit, 실제 응답 보안 헤더, JSON-LD HTML 주입처럼 출시 전에 사람이 확인할 가치가 있는 review다.
+
+배포 검증:
+
+- Terra 독립 release gate -> `PASS`
+- `pnpm verify` -> build, typecheck, 전체 `138개` 테스트 통과
+- `pnpm audit --audit-level moderate` -> 알려진 취약점 없음
+- `npm publish --access public --dry-run` -> 6개 파일 tarball 검증
+- `npm view ttalkak version dist-tags.latest` -> `0.2.1`, `0.2.1`
+- 비어 있는 별도 npm cache에서 `npx ttalkak@latest scan <temp-project>` 실행 성공
+- risky Next.js fixture -> 발견 항목 `5개`, 배포 판단 `block`, `metadata.toolVersion` -> `0.2.1`
 
 ## 2026-07-10 npm 0.2.0 및 웹 공개 배포 기록
 
